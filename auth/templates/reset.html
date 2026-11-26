@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Set New Password</h2>
+<form method="post">
+  <div class="mb-3"><label class="form-label">New password</label>
+    <input type="password" class="form-control" name="password" id="password" required></div>
+  <div class="mb-3"><label class="form-label">Confirm new password</label>
+    <input type="password" class="form-control" name="password_confirm" id="password_confirm" required></div>
+  {% include "_password_helper.html" %}
+  <button class="btn btn-primary">Change password</button>
+</form>
+{% endblock %}

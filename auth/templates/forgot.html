@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Forgot Password</h2>
+<form method="post">
+  <div class="mb-3"><label class="form-label">Your registered email</label>
+    <input type="email" class="form-control" name="email" required></div>
+  <button class="btn btn-primary">Send reset link</button>
+</form>
+{% endblock %}
