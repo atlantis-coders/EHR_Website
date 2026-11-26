@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Doctor Registration</h2>
+<form method="post">
+  <div class="mb-3"><label class="form-label">Full name</label>
+    <input class="form-control" name="full_name" required></div>
+  <div class="mb-3"><label class="form-label">Username</label>
+    <input class="form-control" name="username" required></div>
+  <div class="mb-3"><label class="form-label">Email</label>
+    <input type="email" class="form-control" name="email" required></div>
+  <div class="mb-3"><label class="form-label">Password</label>
+    <input type="password" class="form-control" name="password" id="password" required></div>
+  <div class="mb-3"><label class="form-label">Confirm password</label>
+    <input type="password" class="form-control" name="password_confirm" id="password_confirm" required></div>
+  {% include "_password_helper.html" %}
+  <button class="btn btn-primary">Register</button>
+</form>
+{% endblock %}
