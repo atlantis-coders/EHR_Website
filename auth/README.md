@@ -1,4 +1,4 @@
-# Authentication module (Role 3)
+# Authentication module 
 
 Run:
     pip install flask
