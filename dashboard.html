@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Doctor Dashboard - MediRecord</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.html">
+                MediRecord
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMenu">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="dashboard.html">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="patients.html">Patients</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="add-patient.html">Add Patient</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="login.html">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard Welcome Section -->
+    <div class="container mt-4">
+
+        <div class="mb-4">
+            <h2>Welcome, Doctor!</h2>
+            <p class="text-muted">
+                Here is an overview of your medical practice.
+            </p>
+        </div>
+
+        <!-- Dashboard Statistics -->
+        <div class="row g-4">
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3">
+                    <h5>Total Patients</h5>
+                    <h2 class="text-primary">120</h2>
+                    <p class="text-muted mb-0">Registered patients</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3">
+                    <h5>New Patients</h5>
+                    <h2 class="text-success">15</h2>
+                    <p class="text-muted mb-0">Recently registered</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3">
+                    <h5>Medical Records</h5>
+                    <h2 class="text-warning">95</h2>
+                    <p class="text-muted mb-0">Available records</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mt-5">
+            <h4>Quick Actions</h4>
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-6">
+                    <a href="patients.html" class="btn btn-primary w-100 p-3">
+                        View Patient Records
+                    </a>
+                </div>
+
+                <div class="col-md-6">
+                    <a href="add-patient.html" class="btn btn-success w-100 p-3">
+                        Add New Patient
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Recent Patients -->
+        <div class="mt-5 mb-5">
+            <h4>Recent Patients</h4>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mt-3">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Patient Name</th>
+                            <th>Age</th>
+                            <th>Gender</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>MR001</td>
+                            <td>John Smith</td>
+                            <td>45</td>
+                            <td>Male</td>
+                            <td><a href="#">View</a></td>
+                        </tr>
+
+                        <tr>
+                            <td>MR002</td>
+                            <td>Mary Johnson</td>
+                            <td>32</td>
+                            <td>Female</td>
+                            <td><a href="#">View</a></td>
+                        </tr>
+
+                        <tr>
+                            <td>MR003</td>
+                            <td>David Brown</td>
+                            <td>60</td>
+                            <td>Male</td>
+                            <td><a href="#">View</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-primary text-white text-center p-3">
+        <p class="mb-0">&copy; 2026 MediRecord. All rights reserved.</p>
+    </footer>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script src="js/script.js"></script>
+
+</body>
+</html>

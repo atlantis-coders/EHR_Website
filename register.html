@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Doctor Registration | MediRecord</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+
+            <a class="navbar-brand fw-bold" href="index.html">
+                MediRecord
+            </a>
+
+            <a href="index.html" class="btn btn-light text-primary">
+                Back to Home
+            </a>
+
+        </div>
+    </nav>
+
+
+    <!-- Registration Section -->
+    <section class="register-section">
+
+        <div class="container">
+
+            <div class="row align-items-center g-4">
+
+                <!-- Left: Medical Image -->
+                <div class="col-lg-6">
+
+                    <div class="register-image">
+
+                        <img src="images/doctor-login copy.jpg"
+                             alt="Doctor working with medical records">
+
+                        <div class="register-caption">
+
+                            <h2>Join MediRecord</h2>
+
+                            <p>
+                                Create your doctor account and manage
+                                patient health records efficiently.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Right: Registration Form -->
+                <div class="col-lg-6">
+
+                    <div class="register-card">
+
+                        <h2 class="text-center mb-2">
+                            Doctor Registration
+                        </h2>
+
+                        <p class="text-center text-muted mb-4">
+                            Create your account to get started.
+                        </p>
+
+
+                        <form id="registerForm">
+
+                            <!-- Full Name -->
+                            <div class="mb-3">
+
+                                <label for="fullName" class="form-label">
+                                    Full Name
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="fullName"
+                                       placeholder="Enter your full name"
+                                       required>
+
+                            </div>
+
+
+                            <!-- Email -->
+                            <div class="mb-3">
+
+                                <label for="email" class="form-label">
+                                    Email Address
+                                </label>
+
+                                <input type="email"
+                                       class="form-control"
+                                       id="email"
+                                       placeholder="Enter your email"
+                                       required>
+
+                            </div>
+
+
+                            <!-- Username -->
+                            <div class="mb-3">
+
+                                <label for="newUsername" class="form-label">
+                                    Username
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="newUsername"
+                                       placeholder="Choose a username"
+                                       required>
+
+                            </div>
+
+
+                            <!-- Professional Registration Number -->
+                            <div class="mb-3">
+
+                                <label for="registrationNumber" class="form-label">
+                                    Medical Registration Number
+                                </label>
+
+                                <input type="text"
+                                       class="form-control"
+                                       id="registrationNumber"
+                                       placeholder="Enter registration number"
+                                       required>
+
+                            </div>
+
+
+                            <!-- Password -->
+                            <div class="mb-3">
+
+                                <label for="newPassword" class="form-label">
+                                    Password
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       id="newPassword"
+                                       placeholder="Create a strong password"
+                                       minlength="12"
+                                       required>
+
+                                <small class="text-muted">
+                                    Use at least 12 characters.
+                                </small>
+
+                            </div>
+
+
+                            <!-- Confirm Password -->
+                            <div class="mb-3">
+
+                                <label for="confirmPassword" class="form-label">
+                                    Confirm Password
+                                </label>
+
+                                <input type="password"
+                                       class="form-control"
+                                       id="confirmPassword"
+                                       placeholder="Enter your password again"
+                                       required>
+
+                            </div>
+
+
+                            <!-- Terms and Conditions -->
+                            <div class="form-check mb-3">
+
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="terms"
+                                       required>
+
+                                <label class="form-check-label" for="terms">
+                                    I agree to the Terms and Conditions.
+                                </label>
+
+                            </div>
+
+
+                            <!-- Register Button -->
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Create Account
+                            </button>
+
+                        </form>
+
+
+                        <p class="text-center mt-4">
+
+                            Already have an account?
+
+                            <a href="login.html" class="text-decoration-none">
+                                Login here
+                            </a>
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Footer -->
+    <footer class="text-center bg-dark text-white py-3">
+
+        MediRecord EHR System &copy; 2026
+
+    </footer>
+
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JavaScript -->
+    <script src="js/script.js"></script>
+
+</body>
+</html>
