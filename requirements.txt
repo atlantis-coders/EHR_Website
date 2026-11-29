@@ -1,0 +1,2 @@
+# Backend dependencies (Werkzeug is installed automatically with Flask)
+Flask>=2.3
