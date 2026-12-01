@@ -36,7 +36,7 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 | 2 | Frontend / UI Developer | HTML, CSS, Bootstrap pages, navigation, dashboard | Rita |
 | 3 | Authentication Developer | Registration, login, password checks, email confirmation, forgot password, logout, access protection | Jubair |
 | 4 | Database Developer | Database design, tables, relationships, queries, connection to the app | Jesse |
-| 5 | EHR / CRUD Developer | Create, read, update, delete patient records; doctor sees only own patients | Josphine |
+| 5 | EHR / CRUD Developer | Create, read, update, delete patient records; doctor sees only own patients | Josephine |
 | 6 | Medical Data & Forms Developer | Clinical sections, form inputs, datepicker, image upload/display, validation | Ruben |
 | 7 | Testing, SUS & Documentation | Testing, SUS survey and score, screenshots, report and presentation support | Senam |
 
