@@ -1,6 +1,20 @@
-venv/
+# Private runtime data - never commit
+instance/
+storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets
+.env
+
+# Python
 __pycache__/
 *.pyc
-instance/*.db
-.env
+venv/
+.venv/
+
+# Editor / OS
+.vscode/
 .DS_Store
+Thumbs.db
