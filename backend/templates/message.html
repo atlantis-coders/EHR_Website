@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | MediRecord{% endblock %}
+{% block content %}
+<div class="container my-5" style="max-width: 640px;">
+    <div class="card shadow-sm p-4 text-center">
+        <h2 class="mb-3">{{ title }}</h2>
+        <p class="mb-4">{{ text }}</p>
+        {% if show_login %}
+            <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Go to login</a>
+        {% else %}
+            <a class="btn btn-outline-primary" href="{{ url_for('main.home') }}">Back to home</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

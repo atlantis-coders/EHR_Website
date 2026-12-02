@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | MediRecord{% endblock %}
+{% block content %}
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <h2>Welcome, {{ session.get('doctor_name') }}!</h2>
+        <p class="text-muted">Here is an overview of your medical practice.</p>
+    </div>
+
+    <!-- Dashboard Statistics -->
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h5>Total Patients</h5>
+                <h2 class="text-primary">{{ total }}</h2>
+                <p class="text-muted mb-0">Registered patients</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h5>New Patients</h5>
+                <h2 class="text-success">{{ recent_count }}</h2>
+                <p class="text-muted mb-0">Registered in the last 30 days</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h5>Medical Records</h5>
+                <h2 class="text-warning">{{ records }}</h2>
+                <p class="text-muted mb-0">Encounters and history entries</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="mt-5">
+        <h4>Quick Actions</h4>
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <a href="{{ url_for('patients.list_patients') }}" class="btn btn-primary w-100 p-3">View Patient Records</a>
+            </div>
+            <div class="col-md-6">
+                <a href="{{ url_for('patients.add') }}" class="btn btn-success w-100 p-3">Add New Patient</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Patients -->
+    <div class="mt-5 mb-5">
+        <h4>Recent Patients</h4>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mt-3">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Patient Name</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in recent %}
+                    <tr>
+                        <td>{{ p.patient_code }}</td>
+                        <td>{{ p.first_name }} {{ p.last_name }}</td>
+                        <td>{{ p.date_of_birth | age }}</td>
+                        <td>{{ p.gender }}</td>
+                        <td><a href="{{ url_for('patients.view', patient_id=p.patient_id) }}">View</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">No patients yet. Add your first patient.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

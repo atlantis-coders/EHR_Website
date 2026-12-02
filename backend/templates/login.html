@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Doctor Login | MediRecord{% endblock %}
+{% block content %}
+<!-- Login Section -->
+<section class="login-section">
+    <div class="container">
+        <div class="row align-items-center g-4">
+
+            <!-- Left: Medical Image -->
+            <div class="col-lg-6">
+                <div class="login-image">
+                    <img src="{{ url_for('static', filename='images/doctor-login.jpg') }}"
+                         alt="Doctor working with medical records">
+                    <div class="image-caption">
+                        <h2>Better Healthcare Starts Here</h2>
+                        <p>
+                            Manage patient records, medical history
+                            and clinical information in one place.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Login Form -->
+            <div class="col-lg-6">
+                <div class="login-card">
+                    <h2 class="text-center mb-2">Doctor Login</h2>
+                    <p class="text-center text-muted mb-4">
+                        Welcome back! Please log in to your account.
+                    </p>
+
+                    <form id="loginForm" method="post" action="{{ url_for('auth.login') }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" name="username"
+                                   placeholder="Enter your username" autocomplete="username" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   placeholder="Enter your password" autocomplete="current-password" required>
+                        </div>
+
+                        <div class="text-end mb-3">
+                            <a href="{{ url_for('auth.forgot') }}" class="text-decoration-none">
+                                Forgot password?
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Login</button>
+                    </form>
+
+                    <p class="text-center mt-4">
+                        Don't have an account?
+                        <a href="{{ url_for('auth.register') }}">Register here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

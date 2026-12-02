@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}About Us | MediRecord{% endblock %}
+{% block content %}
+<div class="container my-5" style="max-width: 900px;">
+    <h1 class="mb-4">About Us</h1>
+
+    <p class="lead">
+        MediRecord is an Electronic Health Record application built from scratch by a
+        student team for the course <em>Essentials of Health Informatics</em> at
+        Technische Hochschule Deggendorf. It is designed from the point of view of a doctor.
+    </p>
+
+    <div class="alert alert-info">
+        This is a student project. All patient data shown in demonstrations is fictional.
+    </div>
+
+    <h3 class="mt-5">Technology</h3>
+    <p>HTML5, CSS3, Bootstrap 5 and a little JavaScript for the interface; Python with Flask for the server; SQLite for the database.</p>
+
+    <h3 class="mt-5">Our team</h3>
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead class="table-primary">
+                <tr><th>Team member</th><th>Role</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Francis</td><td>Project Manager &amp; System Architecture</td></tr>
+                <tr><td>Rita</td><td>Frontend / UI Developer</td></tr>
+                <tr><td>Jubair</td><td>Authentication Developer</td></tr>
+                <tr><td>Jesse</td><td>Database Developer</td></tr>
+                <tr><td>Josephine</td><td>EHR / CRUD Developer</td></tr>
+                <tr><td>Ruben</td><td>Medical Data &amp; Forms Developer</td></tr>
+                <tr><td>Senam</td><td>Testing, SUS &amp; Documentation</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

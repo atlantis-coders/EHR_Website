@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Patient Details | MediRecord{% endblock %}
+
+
+{% block content %}
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Patient Details</h2>
+        <a href="{{ url_for('patients.list_patients') }}" class="btn btn-secondary">Back to Patients</a>
+    </div>
+
+    <!-- Personal Information -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h5 class="text-primary mb-3">Personal Information</h5>
+        <div class="row">
+            {% if p.photo_filename %}
+            <div class="col-md-3 mb-3">
+                <img src="{{ url_for('patients.photo', patient_id=p.patient_id) }}" alt="Patient photo"
+                     style="width:100%; max-width:180px; aspect-ratio:1; object-fit:cover; border-radius:10px;">
+            </div>
+            {% endif %}
+            <div class="{{ 'col-md-9' if p.photo_filename else 'col-12' }}">
+                <div class="row">
+                    <div class="col-md-6 mb-3"><strong>Patient ID:</strong><p>{{ p.patient_code }}</p></div>
+                    <div class="col-md-6 mb-3"><strong>Full Name:</strong><p>{{ p.first_name }} {{ p.last_name }}</p></div>
+                    <div class="col-md-6 mb-3"><strong>Age:</strong><p>{{ age }} (born {{ p.date_of_birth }})</p></div>
+                    <div class="col-md-6 mb-3"><strong>Gender:</strong><p>{{ p.gender }}</p></div>
+                    <div class="col-md-6 mb-3"><strong>Phone Number:</strong><p>{{ p.phone }}</p></div>
+                    <div class="col-md-6 mb-3"><strong>Email:</strong><p>{{ p.email or '-' }}</p></div>
+                    <div class="col-12 mb-3"><strong>Home Address:</strong><p>{{ p.address or '-' }}</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Medical Information -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h5 class="text-primary mb-3">Medical Information</h5>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <strong>Blood Group:</strong>
+                <p>{{ p.blood_group or '-' }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+                <strong>Allergies:</strong>
+                {% if allergies %}
+                <ul class="mb-0">
+                    {% for a in allergies %}
+                    <li>{{ a.category }}{% if a.allergen != 'Not specified' %}: {{ a.allergen }}{% endif %}
+                        {%- if a.reaction %} ({{ a.reaction }}{% if a.severity %}, {{ a.severity }}{% endif %}){% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}<p>-</p>{% endif %}
+            </div>
+            <div class="col-12 mb-3">
+                <strong>Medical History:</strong>
+                {% if history %}
+                <ul class="mb-0">
+                    {% for h in history %}
+                    <li>
+                        {% if h.condition_name == 'Medical history (summary)' %}
+                            {{ h.description }}
+                        {% else %}
+                            <strong>{{ h.condition_name }}</strong>
+                            {%- if h.diagnosis_date %} ({{ h.diagnosis_date }}){% endif %}
+                            {%- if h.description %}: {{ h.description }}{% endif %}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}<p>No medical history recorded.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Further clinical records (read-only for now) -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h5 class="text-primary mb-3">Clinical Records</h5>
+
+        {% for title, headers, rows in sections %}
+        <h6 class="{{ 'mt-2' if loop.first else 'mt-4' }}">{{ title }}</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0">
+                <thead class="table-light">
+                    <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr>{% for cell in row %}<td>{{ cell if cell is not none and cell != '' else '-' }}</td>{% endfor %}</tr>
+                {% else %}
+                    <tr><td colspan="{{ headers | length }}" class="text-center text-muted">No records.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mb-4 d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('patients.edit', patient_id=p.patient_id) }}" class="btn btn-warning">Edit Patient</a>
+        <a href="{{ url_for('patients.list_patients') }}" class="btn btn-secondary">Back to Patients</a>
+        <form method="post" action="{{ url_for('patients.delete', patient_id=p.patient_id) }}"
+              data-confirm="Are you sure you want to delete this patient?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Delete Patient</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -3,25 +3,25 @@
 File:   backend/__init__.py
 
 Start the development server from the project root (the folder that contains
-index.html) with:
+app.py) with:
 
-    python -m flask --app backend run --debug
+    python app.py
 
-Flask finds the create_app() function below automatically. Later phases add
-blueprints here: auth (Phase 6), patients (Phase 7), EHR records (Phase 8) and
-photo upload (Phase 9).
+or:   python -m flask --app backend run --debug
 
-This module does not replace the teammate's existing auth/app.py prototype; it
-is the new, integrated application. Both default to port 5000, so run only one
-at a time (or add --port 5001 to this command).
+This is the integrated application: the frontend pages (templates/ and static/),
+the authentication code (auth.py), the patient CRUD (patients.py) and the
+database layer (db.py).
 """
 
 import sqlite3
+from datetime import date
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template, session
 
 from . import db
 from .config import Config
+from .security import csrf_token, verify_csrf
 
 
 def create_app(test_config=None):
@@ -30,15 +30,43 @@ def create_app(test_config=None):
     test_config lets tests override settings (for example a temporary database)
     without touching the real instance/ehr.db.
     """
-    # static_folder=None: Flask's automatic /static route is switched off so
-    # nothing is exposed by accident. Pages, CSS, JS and images will be served
-    # through explicit routes in Phase 10 (an allow-list, not the whole folder).
-    app = Flask(__name__, static_folder=None)
+    # Only backend/static (css, js, images) is public. Uploaded photos and the
+    # database live in instance/ and are never served as plain files.
+    app = Flask(__name__)
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
 
     db.init_app(app)
+
+    from . import auth, main, patients
+    app.register_blueprint(main.bp)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(patients.bp)
+
+    app.before_request(verify_csrf)
+    app.add_template_filter(patients.age_from, "age")
+
+    @app.context_processor
+    def inject_template_helpers():
+        return {"csrf_token": csrf_token, "current_year": date.today().year}
+
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
+    @app.errorhandler(400)
+    @app.errorhandler(404)
+    @app.errorhandler(413)
+    def friendly_error(error):
+        messages = {400: "The request was not valid.", 404: "This page was not found.",
+                    413: "The upload is too large."}
+        text = getattr(error, "description", None) if error.code == 400 else None
+        return render_template("message.html", title=f"Error {error.code}",
+                               text=text or messages[error.code]), error.code
 
     @app.get("/api/health")
     def health():

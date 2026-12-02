@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}About EHR | MediRecord{% endblock %}
+{% block content %}
+<div class="container my-5" style="max-width: 900px;">
+    <h1 class="mb-4">What is an Electronic Health Record?</h1>
+
+    <p class="lead">
+        An Electronic Health Record (EHR) is the digital version of a patient's medical
+        file. It collects a person's health information in one place so that authorised
+        healthcare professionals can see it, update it and use it for care.
+    </p>
+
+    <h3 class="mt-5">What an EHR contains</h3>
+    <ul>
+        <li>Demographics (name, date of birth, contact details)</li>
+        <li>Medical history and diagnoses</li>
+        <li>Medications and allergies</li>
+        <li>Immunization status</li>
+        <li>Laboratory test results and radiology images</li>
+        <li>Vital signs such as weight, height, blood pressure and pulse</li>
+        <li>Billing information</li>
+    </ul>
+
+    <h3 class="mt-5">Why EHRs are important</h3>
+    <ul>
+        <li><strong>Better care:</strong> doctors see the full history, allergies and current medication before they decide.</li>
+        <li><strong>Patient safety:</strong> typed, structured records reduce mistakes caused by unreadable handwriting or lost paper files.</li>
+        <li><strong>Efficiency:</strong> information can be found in seconds and does not have to be collected again at every visit.</li>
+        <li><strong>Coordination:</strong> several professionals can work from the same up-to-date information.</li>
+        <li><strong>Evidence and research:</strong> well-structured data supports quality control and medical research.</li>
+    </ul>
+
+    <h3 class="mt-5">How EHRs are used</h3>
+    <p>
+        A doctor registers a patient, records each visit, writes diagnoses and treatment
+        plans, orders and reviews tests, prescribes medication and later updates or
+        corrects the record. In MediRecord a logged-in doctor can create, read, update and
+        delete the records of their own patients.
+    </p>
+
+    <h3 class="mt-5">A short history</h3>
+    <p>
+        In the 1960s, Lawrence Weed proposed the problem-oriented medical record, an early
+        idea of organising patient information in a structured way. The first computerised
+        record systems followed in hospitals and universities in the following decades.
+        In 2009 the HITECH Act encouraged the adoption of EHRs in the United States, and
+        many countries have since built national programmes, for example Germany's
+        electronic patient file (ePA).
+    </p>
+
+    <h3 class="mt-5">Challenges</h3>
+    <p>
+        Health data is among the most sensitive personal data. EHR systems must protect
+        privacy (only the responsible doctor may see a patient's record), keep data
+        accurate, and be easy enough to use that they save time instead of costing it.
+        MediRecord addresses this with password-protected accounts, email confirmation
+        and a rule that every doctor can only open their own patients.
+    </p>
+
+    <div class="mt-5">
+        {% if session.get('doctor_id') %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+        {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Doctor Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary">Create Account</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -42,38 +42,59 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 
 ## Folder structure
 ```
-ehr-project/
-├── app.py              # Flask application (starting point)
-├── requirements.txt    # Python packages
-├── templates/          # HTML pages (Jinja2)
-├── static/
-│   ├── css/            # Stylesheets
-│   ├── js/             # JavaScript files
-│   └── uploads/        # Uploaded medical images
-├── instance/           # SQLite database file (not committed)
-└── docs/               # Architecture diagram, report, presentation
+EHR_Website/
+├── app.py                 # starts the application (python app.py)
+├── requirements.txt       # Python packages (Flask)
+├── backend/               # Flask application
+│   ├── __init__.py        # application factory, security headers, error pages
+│   ├── config.py          # settings (database path, email, uploads)
+│   ├── db.py              # database connection and transactions (Database developer)
+│   ├── auth.py            # registration, email confirmation, login, password reset
+│   ├── patients.py        # patient EHR create / read / update / delete + photo upload
+│   ├── main.py            # home, EHR information, about, dashboard
+│   ├── security.py        # CSRF protection, password rules, login guard
+│   ├── mailer.py          # sends emails (or prints them in the terminal)
+│   ├── templates/         # HTML pages (Jinja2), based on the Frontend developer's design
+│   └── static/            # css, js, images
+├── database/              # schema.sql, sample_data.sql, init_db.py, data_dictionary.md
+├── tests/                 # automatic tests (database + whole application)
+├── instance/              # the SQLite database and uploaded photos (never committed)
+└── docs/                  # architecture diagram, report, presentation
 ```
 
-> **Note (planned):** The first HTML pages (`index`, `login`, `register`, `dashboard`, `patients`, `add-patient`, `edit-patient`, `view-patient`) are currently in the repository root together with the `auth`, `css`, `js` and `images` folders. They will be connected to the Flask backend step by step (pages into `templates/`, CSS/JS/images into `static/`).
-
 ## How to run the project
+Open a terminal in the project folder, then:
 ```bash
-# 1. Clone the repository
-git clone <repository-url>
-cd ehr-project
-
-# 2. Create a virtual environment
+# 1. Create and activate a virtual environment (first time only)
 python -m venv venv
-# Windows:  venv\Scripts\activate
-# Mac/Linux: source venv/bin/activate
+venv\Scripts\activate          # Windows   (Mac/Linux: source venv/bin/activate)
 
-# 3. Install packages
+# 2. Install the packages (first time only)
 pip install -r requirements.txt
 
-# 4. Start the app
+# 3. Create the database with fictional sample data (first time only)
+python database/init_db.py --sample
+
+# 4. Start the application
 python app.py
 ```
 Then open http://127.0.0.1:5000 in your browser.
+
+**Demo doctors** (already confirmed, fictional data):
+
+| Username | Password |
+|---|---|
+| `dr_weber` | `WeberDemo#2026!` |
+| `dr_okafor` | `OkaforDemo#2026!` |
+
+**Emails:** by default the confirmation and password-reset emails are printed in the terminal
+window where the server runs (copy the link into the browser). To send real emails, set the
+environment variables `MAIL_USER` (Gmail address) and `MAIL_PASS` (a Gmail app password) before
+starting the server.
+
+**Reset the database** to its starting state: `python database/init_db.py --sample --reset`
+
+**Run the tests:** `python -m pytest -q tests` (or `python -m unittest discover -s tests -t .`)
 
 ## Team rules (Git workflow)
 1. Never work directly on `main`.

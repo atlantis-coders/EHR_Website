@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+    <!-- Hero Section -->
+    <section class="hero-section text-center">
+        <div class="container">
+            <h1>Welcome to MediRecord</h1>
+            <p class="lead">
+                A smarter way for doctors to manage patient
+                electronic health records.
+            </p>
+            {% if session.get('doctor_id') %}
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg mt-3">Go to Dashboard</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg mt-3">Doctor Login</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary btn-lg mt-3">Create Account</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="container py-5">
+        <h2 class="text-center mb-4">About MediRecord</h2>
+        <p class="text-center">
+            MediRecord is an Electronic Health Record (EHR)
+            application designed to help doctors manage patient
+            information digitally, securely and efficiently.
+        </p>
+    </section>
+
+    <!-- Features Section -->
+    <section class="container pb-5">
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <h4>Patient Records</h4>
+                    <p>Register and manage patient information.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <h4>Medical History</h4>
+                    <p>Keep track of medical history and treatment.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <h4>Secure Access</h4>
+                    <p>Provide doctors with protected access to records.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

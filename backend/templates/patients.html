@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Patient Records | MediRecord{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <h2 class="mb-4">Patient Records</h2>
+
+    <!-- Search Patient -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <input type="text" id="patientSearch" class="form-control"
+                   placeholder="Search patients by name or ID">
+        </div>
+        <div class="col-md-4 mt-2 mt-md-0">
+            <button type="button" class="btn btn-primary w-100" onclick="searchPatients()">
+                Search Patients
+            </button>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <a href="{{ url_for('patients.add') }}" class="btn btn-success">Add New Patient</a>
+    </div>
+
+    <!-- Patient Table -->
+    <div class="card shadow-sm p-3">
+        <h5 class="mb-3">Registered Patients</h5>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>Phone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="patientTable">
+                {% for p in patients %}
+                    <tr>
+                        <td>{{ p.patient_code }}</td>
+                        <td>{{ p.first_name }} {{ p.last_name }}</td>
+                        <td>{{ age_from(p.date_of_birth) }}</td>
+                        <td>{{ p.gender }}</td>
+                        <td>{{ p.phone }}</td>
+                        <td class="text-nowrap">
+                            <a href="{{ url_for('patients.view', patient_id=p.patient_id) }}" class="btn btn-sm btn-primary">View</a>
+                            <a href="{{ url_for('patients.edit', patient_id=p.patient_id) }}" class="btn btn-sm btn-warning">Edit</a>
+                            <form method="post" class="d-inline"
+                                  action="{{ url_for('patients.delete', patient_id=p.patient_id) }}"
+                                  data-confirm="Are you sure you want to delete this patient?">
+                                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">No patients yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

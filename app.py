@@ -1,12 +1,12 @@
-from flask import Flask, render_template
+"""Start the MediRecord EHR application.
 
-app = Flask(__name__)
+Run from the project root:
 
+    python app.py          ->  http://127.0.0.1:5000
+"""
+from backend import create_app
 
-@app.route("/")
-def home():
-    return render_template("index.html")
-
+app = create_app()
 
 if __name__ == "__main__":
     app.run(debug=True)

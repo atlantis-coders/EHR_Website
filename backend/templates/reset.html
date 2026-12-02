@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password | MediRecord{% endblock %}
+{% block content %}
+<section class="login-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="login-card">
+                    <h2 class="text-center mb-2">Choose a new password</h2>
+                    <p class="text-center text-muted mb-4">
+                        At least 12 characters with upper- and lowercase letters, a number and a symbol.
+                    </p>
+                    <form method="post">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="password" class="form-label">New password</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   data-password minlength="12" autocomplete="new-password" required>
+                            <div class="mt-1">
+                                <button type="button" id="suggestPasswordBtn" class="btn btn-sm btn-outline-secondary">
+                                    Suggest a strong password
+                                </button>
+                                <small id="suggestedNote" class="text-muted ms-2"></small>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password_confirm" class="form-label">Confirm new password</label>
+                            <input type="password" class="form-control" id="password_confirm" name="password_confirm"
+                                   data-password autocomplete="new-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Change password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
