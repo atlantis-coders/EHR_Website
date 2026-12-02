@@ -23,15 +23,23 @@ and medical records must be kept (in Germany for 10 years, section 630f BGB).
 Build stages:
   Stage 2: security skeleton. Every route exists and already checks login
       and ownership.
-  Stage 3 (this version): READ - the patient list and the patient record page.
+  Stage 3: READ - the patient list and the patient record page.
+  Stage 4 (this version): CREATE - register a new patient.
 """
 
+import sqlite3
 from datetime import date
 
-from flask import Blueprint, abort, render_template, session
+from flask import (Blueprint, abort, flash, redirect, render_template, request,
+                   session, url_for)
 
-from .db import get_db
+from .db import describe_integrity_error, get_db, transaction
+from .patient_validation import validate_patient_form
 from .security import login_required   # Role 3's login guard: one login system for the whole app
+
+# The medical-history textarea is stored as one row in medical_history with this
+# condition_name. view_patient.html shows rows with this exact name as plain text.
+HISTORY_SUMMARY = "Medical history (summary)"
 
 # A Blueprint is a group of related routes. All of them start with /patients,
 # and their names start with "patients." (for example url_for("patients.view")).
@@ -148,8 +156,75 @@ def list_patients():
 @bp.route("/add", methods=["GET", "POST"])
 @login_required
 def add():
-    """CREATE: register a new patient (Stage 4)."""
-    return _coming_soon("Register patient", 4)
+    """CREATE: register a new patient.
+
+    GET  -> show the empty form.
+    POST -> check the form; if fine, save and go to the new patient's page.
+    """
+    if request.method == "GET":
+        return render_template("patient_form.html", mode="add", values={}, photo=None)
+
+    values, errors, clean = validate_patient_form(request.form)
+
+    if not errors:
+        try:
+            patient_id = save_new_patient(clean)
+        except sqlite3.IntegrityError as exc:
+            # The database refused the row. The usual reason is the UNIQUE
+            # (doctor_id, patient_code) rule: this doctor already used that code.
+            kind, _details = describe_integrity_error(exc)
+            if kind == "unique":
+                errors.append("That Patient ID is already used by one of your patients "
+                              "(it may belong to an archived patient). Please choose another.")
+            else:
+                # Never show the raw database message: it can reveal table details.
+                errors.append("The patient could not be saved. Please check the entries.")
+        else:
+            flash(f"Patient {clean['first_name']} {clean['last_name']} registered successfully.",
+                  "success")
+            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
+                flash("The photo was not saved: photo upload is not part of this version yet.",
+                      "warning")
+            # Post/Redirect/Get: after saving, send the browser to a NEW page.
+            # Pressing "refresh" there cannot submit the form (and create the
+            # patient) a second time.
+            return redirect(url_for("patients.view", patient_id=patient_id))
+
+    # Something was wrong: show the same form again, filled with what the
+    # doctor typed, plus the error messages.
+    for message in errors:
+        flash(message, "danger")
+    return render_template("patient_form.html", mode="add", values=values, photo=None)
+
+
+def save_new_patient(clean):
+    """Insert the patient, the ticked allergies and the history text.
+
+    transaction() makes the three steps ONE unit: if any step fails, none of
+    them is saved, so there is never a patient with half of their data.
+    Returns the new patient's id.
+    """
+    with transaction() as conn:
+        cursor = conn.execute(
+            "INSERT INTO patients (doctor_id, patient_code, first_name, last_name, "
+            "date_of_birth, gender, blood_group, phone, email, address) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session["doctor_id"],                 # from the login session, NEVER from the form
+             clean["patient_code"], clean["first_name"], clean["last_name"],
+             clean["date_of_birth"], clean["gender"], clean["blood_group"],
+             clean["phone"], clean["email"], clean["address"]),
+        )
+        patient_id = cursor.lastrowid               # the id SQLite just created
+
+        for category in clean["allergies"]:         # one row per ticked checkbox
+            conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
+                         (patient_id, category))
+
+        if clean["medical_history"]:
+            conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
+                         "VALUES (?, ?, ?)",
+                         (patient_id, HISTORY_SUMMARY, clean["medical_history"]))
+    return patient_id
 
 
 def load_records(patient_id):

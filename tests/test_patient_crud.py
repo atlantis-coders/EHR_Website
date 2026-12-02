@@ -217,5 +217,151 @@ class TestPatientRecordPage(PatientTestBase):
         self.assertIn('href="/patients/"', html)
 
 
+# ---------------------------------------------------------------------------
+# Stage 4: CREATE (register a patient)
+# ---------------------------------------------------------------------------
+NEW_PATIENT = {"patientId": "MR010", "fullName": "Lena Maria Vogel", "dob": "1988-03-12",
+               "gender": "Female", "phone": "+49 851 123456", "email": "Lena.Vogel@Example.com",
+               "address": "Bahnhofstrasse 5, Deggendorf", "bloodGroup": "A-",
+               "allergies": ["Drug Allergy", "Food Allergy"],
+               "medicalHistory": "Migraine since 2010."}
+
+
+class TestRegisterPatient(PatientTestBase):
+    def count_patients(self):
+        return self.sql("SELECT COUNT(*) FROM patients")[0][0]
+
+    def register(self, client=None, **changes):
+        return self.post("/patients/add", dict(NEW_PATIENT, **changes), client=client)
+
+    def test_form_page_loads(self):
+        self.login()
+        r = self.client.get("/patients/add")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Register New Patient", r.get_data(as_text=True))
+
+    def test_patient_is_registered_with_all_data(self):
+        self.login()
+        r = self.register()
+        self.assertEqual(r.status_code, 302)                 # redirected to the new record
+        new_id = int(r.headers["Location"].rstrip("/").split("/")[-1])
+
+        p = self.sql("SELECT * FROM patients WHERE patient_id = ?", (new_id,))[0]
+        self.assertEqual((p["doctor_id"], p["patient_code"], p["first_name"], p["last_name"]),
+                         (1, "MR010", "Lena Maria", "Vogel"))
+        self.assertEqual((p["date_of_birth"], p["gender"], p["blood_group"], p["email"]),
+                         ("1988-03-12", "Female", "A-", "lena.vogel@example.com"))
+        self.assertEqual(p["is_archived"], 0)
+
+        cats = [r["category"] for r in self.sql(
+            "SELECT category FROM allergies WHERE patient_id = ? ORDER BY allergy_id", (new_id,))]
+        self.assertEqual(cats, ["Drug Allergy", "Food Allergy"])
+        history = self.sql("SELECT description FROM medical_history WHERE patient_id = ?", (new_id,))
+        self.assertEqual(history[0]["description"], "Migraine since 2010.")
+
+        page = self.client.get(f"/patients/{new_id}").get_data(as_text=True)
+        self.assertIn("registered successfully", page)       # success message shown
+        self.assertIn("Lena Maria Vogel", self.client.get("/patients/").get_data(as_text=True))
+
+    def test_optional_fields_can_be_empty(self):
+        self.login()
+        r = self.register(email="", address="", bloodGroup="", allergies=[], medicalHistory="")
+        self.assertEqual(r.status_code, 302)
+        p = self.sql("SELECT email, address, blood_group FROM patients WHERE patient_code='MR010'")[0]
+        self.assertEqual(tuple(p), (None, None, None))       # stored as NULL
+
+    def test_invalid_dates_are_rejected(self):
+        self.login()
+        before = self.count_patients()
+        for bad in ("2999-01-01",      # future
+                    "2026-02-30",      # impossible date
+                    "12/03/1988",      # wrong format
+                    "19880312",        # no dashes
+                    "1850-06-01",      # before 1900
+                    ""):               # missing
+            r = self.register(dob=bad)
+            self.assertEqual(r.status_code, 200, bad)        # form shown again
+        self.assertEqual(self.count_patients(), before)      # nothing saved
+
+    def test_required_and_listed_values_are_checked(self):
+        self.login()
+        before = self.count_patients()
+        bad_inputs = [{"patientId": ""}, {"patientId": "MR 010"}, {"patientId": "X" * 31},
+                      {"fullName": "Lena"}, {"gender": ""}, {"gender": "Unknown"},
+                      {"phone": ""}, {"phone": "call me"}, {"email": "not-an-email"},
+                      {"bloodGroup": "Z+"}, {"allergies": ["Cat Allergy"]},
+                      {"allergies": ["No Known Allergies", "Drug Allergy"]}]
+        for change in bad_inputs:
+            self.assertEqual(self.register(**change).status_code, 200, change)
+        self.assertEqual(self.count_patients(), before)
+
+    def test_form_keeps_typed_values_after_an_error(self):
+        self.login()
+        html = self.register(dob="2999-01-01").get_data(as_text=True)
+        self.assertIn("cannot be in the future", html)
+        self.assertIn('value="Lena Maria Vogel"', html)
+
+    def test_duplicate_code_for_same_doctor_is_rejected(self):
+        self.login()
+        before = self.count_patients()
+        for code in ("MR001", "mr001"):                      # also when only the case differs
+            html = self.register(patientId=code).get_data(as_text=True)
+            self.assertIn("already used", html, code)
+        self.assertEqual(self.count_patients(), before)
+
+    def test_different_doctors_can_use_the_same_code(self):
+        # MR003 belongs to dr_weber (archived). dr_okafor may still use MR003.
+        okafor = self.other_client()
+        self.login("dr_okafor", "OkaforDemo#2026!", client=okafor)
+        r = self.register(client=okafor, patientId="MR003")
+        self.assertEqual(r.status_code, 302)
+        owners = [r["doctor_id"] for r in self.sql(
+            "SELECT doctor_id FROM patients WHERE patient_code = 'MR003' ORDER BY doctor_id")]
+        self.assertEqual(owners, [1, 2])
+
+    def test_owner_cannot_be_chosen_through_form_fields(self):
+        # Mass assignment attempt: extra fields that try to set the owner,
+        # the id or the archive flag must be ignored.
+        self.login()                                         # dr_weber = doctor 1
+        r = self.register(doctor_id="2", patient_id="4", is_archived="1",
+                          archived_at="2026-01-01T00:00:00Z")
+        self.assertEqual(r.status_code, 302)
+        p = self.sql("SELECT * FROM patients WHERE patient_code = 'MR010'")[0]
+        self.assertEqual((p["doctor_id"], p["is_archived"]), (1, 0))
+        self.assertNotEqual(p["patient_id"], 4)
+        # dr_okafor's real patient 4 is untouched.
+        self.assertEqual(self.sql("SELECT first_name FROM patients WHERE patient_id = 4")[0][0],
+                         "Sarah")
+
+    def test_sql_injection_is_stored_as_plain_text(self):
+        self.login()
+        attack = "Robert'); DROP TABLE patients;-- Tables"
+        r = self.register(fullName=attack)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM patients")[0][0], 6)   # 5 + 1, table intact
+        stored = self.sql("SELECT first_name FROM patients WHERE patient_code='MR010'")[0][0]
+        self.assertEqual(stored, "Robert'); DROP TABLE patients;--")
+        # The list still shows only this doctor's patients (no records exposed).
+        html = self.client.get("/patients/").get_data(as_text=True)
+        self.assertNotIn("Williams", html)
+
+    def test_html_in_a_name_is_shown_as_text(self):
+        self.login()
+        r = self.register(fullName="<script>alert(1)</script> Vogel")
+        new_id = r.headers["Location"].rstrip("/").split("/")[-1]
+        html = self.client.get(f"/patients/{new_id}").get_data(as_text=True)
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+    def test_register_without_csrf_token_is_rejected(self):
+        self.login()
+        before = self.count_patients()
+        r = self.client.post("/patients/add", data=NEW_PATIENT)            # no _csrf
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post("/patients/add", data=dict(NEW_PATIENT, _csrf="forged"))
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.count_patients(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
