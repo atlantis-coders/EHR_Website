@@ -1,6 +1,6 @@
 <h4 class="mt-4">Add medication</h4>
 <form method="post" action="{{ url_for('patients.add_medication', patient_id=p['patient_id']) }}" class="row g-2">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% for name, label, type in [('medication_name','Medication','text'), ('dosage','Dosage','text'),
        ('frequency','Frequency','text'), ('start_date','Start date','date'), ('end_date','End date','date')] %}
   <div class="col-md-4">
