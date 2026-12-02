@@ -479,5 +479,101 @@ class TestEditPatient(PatientTestBase):
         self.assertEqual(tuple(self.john()), before)
 
 
+# ---------------------------------------------------------------------------
+# Stage 6: DELETE (archive a patient)
+# ---------------------------------------------------------------------------
+class TestArchivePatient(PatientTestBase):
+    def archive(self, patient_id=WEBER_PATIENT, client=None):
+        return self.post(f"/patients/{patient_id}/delete", client=client)
+
+    def row(self, patient_id=WEBER_PATIENT):
+        return self.sql("SELECT * FROM patients WHERE patient_id = ?", (patient_id,))[0]
+
+    def test_archive_sets_flag_and_time(self):
+        self.login()
+        r = self.archive()
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers["Location"].endswith("/patients/"))
+        john = self.row()
+        self.assertEqual(john["is_archived"], 1)
+        self.assertRegex(john["archived_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+    def test_archived_patient_disappears_from_list_and_dashboard(self):
+        self.login()
+        dashboard_before = self.client.get("/dashboard").get_data(as_text=True)
+        self.archive()
+        html = self.client.get("/patients/").get_data(as_text=True)
+        self.assertIn("was deleted", html)                         # message shown
+        self.assertNotIn("<td>John Smith</td>", html)
+        self.assertIn("Mary Johnson", html)                        # other patient still listed
+        self.assertNotIn("Smith", self.client.get("/dashboard").get_data(as_text=True))
+        self.assertIn("Smith", dashboard_before)
+
+    def test_archived_patient_cannot_be_opened_edited_or_archived_again(self):
+        self.login()
+        self.archive()
+        self.assertEqual(self.client.get(f"/patients/{WEBER_PATIENT}").status_code, 404)
+        self.assertEqual(self.client.get(f"/patients/{WEBER_PATIENT}/edit").status_code, 404)
+        self.assertEqual(self.archive().status_code, 404)
+
+    def test_medical_records_are_kept(self):
+        self.login()
+        tables = ("allergies", "medical_history", "medications", "encounters", "vital_signs")
+        count = "SELECT COUNT(*) FROM {} WHERE patient_id = ?"
+        before = {t: self.sql(count.format(t), (WEBER_PATIENT,))[0][0] for t in tables}
+        self.archive()
+        after = {t: self.sql(count.format(t), (WEBER_PATIENT,))[0][0] for t in tables}
+        self.assertEqual(after, before)                            # nothing erased
+        self.assertEqual(self.row()["first_name"], "John")         # patient row still there
+
+    def test_doctor_cannot_archive_other_doctors_patient(self):
+        self.login()                                               # dr_weber
+        self.assertEqual(self.archive(OKAFOR_PATIENT).status_code, 404)
+        self.assertEqual(self.row(OKAFOR_PATIENT)["is_archived"], 0)
+
+    def test_archive_needs_post_and_csrf_token(self):
+        self.login()
+        self.assertEqual(self.client.get(f"/patients/{WEBER_PATIENT}/delete").status_code, 405)
+        r = self.client.post(f"/patients/{WEBER_PATIENT}/delete", data={})   # no _csrf
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.row()["is_archived"], 0)
+
+    def test_delete_buttons_ask_for_confirmation(self):
+        self.login()
+        for url in ("/patients/", f"/patients/{WEBER_PATIENT}"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertIn('data-confirm="Are you sure you want to delete this patient?"', html, url)
+
+    def test_archived_code_stays_taken_for_the_same_doctor_only(self):
+        self.login()
+        self.archive()                                             # John Smith, MR001
+        html = self.post("/patients/add", dict(NEW_PATIENT, patientId="MR001")).get_data(as_text=True)
+        self.assertIn("already used", html)
+
+
+# ---------------------------------------------------------------------------
+# The full journey, as a doctor would use it in the demo
+# ---------------------------------------------------------------------------
+class TestFullCrudJourney(PatientTestBase):
+    def test_create_read_update_archive(self):
+        self.login()
+        # Create
+        r = self.post("/patients/add", NEW_PATIENT)
+        pid = int(r.headers["Location"].rstrip("/").split("/")[-1])
+        # Read
+        self.assertIn("Lena Maria Vogel", self.client.get("/patients/").get_data(as_text=True))
+        self.assertIn("Migraine since 2010.", self.client.get(f"/patients/{pid}").get_data(as_text=True))
+        # Update
+        self.post(f"/patients/{pid}/edit", dict(NEW_PATIENT, fullName="Lena Vogel-Schmidt"))
+        self.assertIn("Lena Vogel-Schmidt", self.client.get(f"/patients/{pid}").get_data(as_text=True))
+        # Delete (archive)
+        self.post(f"/patients/{pid}/delete")
+        # Look for her table row, not just her name: the success message
+        # ("Patient Lena Vogel-Schmidt was deleted ...") contains the name too.
+        self.assertNotIn("<td>Lena Vogel-Schmidt</td>",
+                         self.client.get("/patients/").get_data(as_text=True))
+        self.assertEqual(self.sql("SELECT is_archived FROM patients WHERE patient_id = ?", (pid,))[0][0], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

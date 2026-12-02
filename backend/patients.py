@@ -25,7 +25,8 @@ Build stages:
       and ownership.
   Stage 3: READ - the patient list and the patient record page.
   Stage 4: CREATE - register a new patient.
-  Stage 5 (this version): UPDATE - edit a patient.
+  Stage 5: UPDATE - edit a patient.
+  Stage 6 (this version): DELETE - archive a patient.
 """
 
 import sqlite3
@@ -123,14 +124,7 @@ def age_from(date_of_birth, today=None):
 # ---------------------------------------------------------------------------
 # Routes. The route NAMES must stay the same because the navigation bar,
 # the dashboard and clinical.py link to them with url_for().
-# Stage 2: each route already applies the security checks and then shows a
-# placeholder page. Stages 3-6 replace the placeholders with the real pages.
 # ---------------------------------------------------------------------------
-
-def _coming_soon(feature, stage):
-    return render_template("message.html", title=f"{feature} - coming in Stage {stage}",
-                           text="This page is being rebuilt by the CRUD developer.")
-
 
 @bp.route("/")
 @login_required
@@ -445,6 +439,30 @@ def save_patient_changes(patient_id, clean):
 @bp.route("/<int:patient_id>/delete", methods=["POST"])   # POST only: a link can never archive
 @login_required
 def delete(patient_id):
-    """DELETE (archive) a patient (Stage 6)."""
-    get_owned_patient(patient_id)
-    return _coming_soon("Archive patient", 6)
+    """DELETE: archive a patient. Nothing is erased.
+
+    Why POST only?  A GET link could be triggered without the doctor meaning
+    to (a prefetching browser, an <img> tag on another website). A POST needs
+    a submitted form, and every form carries the CSRF token.
+
+    The "Are you sure?" question is asked in the browser before this route
+    is reached: the Delete forms have data-confirm, handled by static/js/script.js.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's ACTIVE patient
+
+    with transaction() as conn:
+        # Both columns change together; a CHECK rule in schema.sql guarantees
+        # that is_archived = 1 always comes with an archived_at time.
+        # The WHERE clause repeats the ownership rule as a second lock.
+        conn.execute(
+            "UPDATE patients "
+            "SET is_archived = 1, "
+            "    archived_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), "
+            "    updated_at  = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
+            (patient_id, session["doctor_id"]),
+        )
+
+    flash(f"Patient {patient['first_name']} {patient['last_name']} was deleted "
+          "(archived: the record is kept but no longer shown).", "success")
+    return redirect(url_for("patients.list_patients"))
