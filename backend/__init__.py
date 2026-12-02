@@ -39,10 +39,11 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
-    from . import auth, main, patients
+    from . import auth, clinical, main, patients
     app.register_blueprint(main.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(patients.bp)
+    app.register_blueprint(clinical.bp)
 
     app.before_request(verify_csrf)
     app.add_template_filter(patients.age_from, "age")
