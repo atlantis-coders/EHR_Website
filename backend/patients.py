@@ -345,7 +345,7 @@ def delete(patient_id):
 # ---------- clinical records: add ----------
 VITAL_FIELDS = {   # column: (label, type, min, max)
     "weight_kg": ("Weight", float, 0.5, 500),
-    "height_cm": ("Height", float, 20, 275),
+    "height_cm": ("Height", float, 20, 272),
     "temperature_c": ("Temperature", float, 30, 45),
     "systolic_bp": ("Systolic pressure", int, 50, 300),
     "diastolic_bp": ("Diastolic pressure", int, 20, 200),
@@ -400,8 +400,9 @@ def parse_vitals(form):
             errors.append("Enter both blood pressure values.")
         elif sys_bp is not None and sys_bp <= dia_bp:
             errors.append("Systolic must be greater than diastolic.")
+    if not errors:
+        values["recorded_at"] = iso(now_utc())
     return values, errors
-
 
 def add_record(patient_id, table, parser, message):
     """Shared steps. `table` and the column names come from our code, never from the user."""

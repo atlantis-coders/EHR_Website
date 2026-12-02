@@ -15,7 +15,7 @@
 
 <h4 class="mt-4">Add vital signs</h4>
 <form method="post" action="{{ url_for('patients.add_vitals', patient_id=p['patient_id']) }}" class="row g-2">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% for name, label, step in [('weight_kg','Weight (kg)','0.1'), ('height_cm','Height (cm)','0.1'),
        ('temperature_c','Temperature (°C)','0.1'), ('systolic_bp','Systolic','1'),
        ('diastolic_bp','Diastolic','1'), ('pulse_bpm','Pulse (bpm)','1')] %}
