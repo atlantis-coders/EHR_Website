@@ -21,8 +21,9 @@ This follows the database design (all clinical tables use ON DELETE RESTRICT),
 and medical records must be kept (in Germany for 10 years, section 630f BGB).
 
 Build stages:
-  Stage 2 (this version): security skeleton. Every route exists and already
-      checks login and ownership; the pages themselves arrive in Stages 3-6.
+  Stage 2: security skeleton. Every route exists and already checks login
+      and ownership.
+  Stage 3 (this version): READ - the patient list and the patient record page.
 """
 
 from datetime import date
@@ -125,8 +126,23 @@ def _coming_soon(feature, stage):
 @bp.route("/")
 @login_required
 def list_patients():
-    """READ: the logged-in doctor's active patients (Stage 3)."""
-    return _coming_soon("Patient list", 3)
+    """READ: the logged-in doctor's ACTIVE patients, sorted by last name.
+
+    Two conditions in the WHERE clause do all the work:
+      doctor_id = ?      -> only this doctor's patients (value from the session)
+      is_archived = 0    -> "deleted" (archived) patients are hidden
+    Only the columns the table shows are selected (no address, email, etc.):
+    a page should never load more patient data than it needs.
+    """
+    patients = get_db().execute(
+        "SELECT patient_id, patient_code, first_name, last_name, "
+        "       date_of_birth, gender, phone "
+        "FROM patients "
+        "WHERE doctor_id = ? AND is_archived = 0 "
+        "ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE",
+        (session["doctor_id"],),
+    ).fetchall()
+    return render_template("patients.html", patients=patients, age_from=age_from)
 
 
 @bp.route("/add", methods=["GET", "POST"])
@@ -136,12 +152,94 @@ def add():
     return _coming_soon("Register patient", 4)
 
 
+def load_records(patient_id):
+    """Read every record linked to one patient, for display on the record page.
+
+    IMPORTANT: call this only AFTER get_owned_patient(patient_id) has passed.
+    These queries filter by patient_id alone; the ownership check before
+    them is what guarantees the patient belongs to the logged-in doctor.
+
+    Returns a dictionary such as {"allergies": [...], "medications": [...]}.
+    Newest entries come first, except allergies and history (order entered).
+    """
+    db = get_db()
+
+    def rows(sql):
+        return db.execute(sql, (patient_id,)).fetchall()
+
+    return {
+        "allergies": rows("SELECT * FROM allergies WHERE patient_id = ? ORDER BY allergy_id"),
+        "history": rows("SELECT * FROM medical_history WHERE patient_id = ? ORDER BY history_id"),
+        "medications": rows("SELECT * FROM medications WHERE patient_id = ? "
+                            "ORDER BY medication_id"),
+        "encounters": rows("SELECT * FROM encounters WHERE patient_id = ? "
+                           "ORDER BY exam_date DESC"),
+        "vitals": rows("SELECT * FROM vital_signs WHERE patient_id = ? "
+                       "ORDER BY recorded_at DESC"),
+        "immunizations": rows("SELECT * FROM immunizations WHERE patient_id = ? "
+                              "ORDER BY date_administered DESC"),
+        "labs": rows("SELECT * FROM lab_results WHERE patient_id = ? "
+                     "ORDER BY test_date DESC"),
+    }
+
+
+def clinical_tables(records):
+    """Turn the clinical records into simple tables for the template.
+
+    The template draws every table the same way, so each one is just:
+        (title, column headings, list of rows)
+    Adding a new table later means adding one entry here, not new HTML.
+    """
+    def blood_pressure(v):
+        # Stored as two numbers; shown as "120/80". None if not measured.
+        if v["systolic_bp"] is None:
+            return None
+        return f"{v['systolic_bp']}/{v['diastolic_bp']}"
+
+    return [
+        ("Medications",
+         ["Medication", "Dosage", "Frequency", "Start", "End"],
+         [(m["medication_name"], m["dosage"], m["frequency"], m["start_date"], m["end_date"])
+          for m in records["medications"]]),
+        ("Encounters",
+         ["Date", "Reason for visit", "Clinical notes"],
+         [(e["exam_date"], e["reason_for_visit"], e["clinical_notes"])
+          for e in records["encounters"]]),
+        ("Vital signs",
+         ["Recorded", "Weight (kg)", "Height (cm)", "Temp (°C)", "Blood pressure", "Pulse"],
+         [(v["recorded_at"], v["weight_kg"], v["height_cm"], v["temperature_c"],
+           blood_pressure(v), v["pulse_bpm"])
+          for v in records["vitals"]]),
+        ("Immunizations",
+         ["Vaccine", "Dose", "Date", "Next due"],
+         [(i["vaccine_name"], i["dose_number"], i["date_administered"], i["next_due_date"])
+          for i in records["immunizations"]]),
+        ("Laboratory results",
+         ["Test", "Result", "Unit", "Reference range", "Date"],
+         [(lab["test_name"], lab["result_value"], lab["unit"], lab["reference_range"],
+           lab["test_date"])
+          for lab in records["labs"]]),
+    ]
+
+
 @bp.route("/<int:patient_id>")
 @login_required
 def view(patient_id):
-    """READ: one patient's record (Stage 3)."""
-    get_owned_patient(patient_id)
-    return _coming_soon("Patient record", 3)
+    """READ: one patient's full record.
+
+    Step 1 is ALWAYS the ownership check. Only after it passes do we read
+    the patient's other records.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's patient
+    records = load_records(patient_id)
+    return render_template(
+        "view_patient.html",
+        p=patient,
+        age=age_from(patient["date_of_birth"]),
+        allergies=records["allergies"],
+        history=records["history"],
+        sections=clinical_tables(records),
+    )
 
 
 @bp.route("/<int:patient_id>/photo")

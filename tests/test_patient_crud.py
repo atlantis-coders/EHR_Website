@@ -136,5 +136,86 @@ class TestAccessProtection(PatientTestBase):
         self.assertEqual(r.headers.get("Cache-Control"), "no-store")
 
 
+# ---------------------------------------------------------------------------
+# Stage 3: READ (patient list and patient record page)
+# ---------------------------------------------------------------------------
+class TestPatientList(PatientTestBase):
+    def list_html(self, client=None):
+        return (client or self.client).get("/patients/").get_data(as_text=True)
+
+    def test_doctor_a_sees_only_own_active_patients(self):
+        self.login()                                          # dr_weber
+        html = self.list_html()
+        self.assertIn("John Smith", html)                     # her patient 1
+        self.assertIn("Mary Johnson", html)                   # her patient 2
+        self.assertNotIn("Becker", html)                      # her ARCHIVED patient 3
+        self.assertNotIn("Williams", html)                    # Okafor's patient 4
+        self.assertNotIn("Brown", html)                       # Okafor's patient 5
+
+    def test_doctor_b_sees_only_own_patients(self):
+        okafor = self.other_client()
+        self.login("dr_okafor", "OkaforDemo#2026!", client=okafor)
+        html = self.list_html(okafor)
+        self.assertIn("Sarah Williams", html)
+        self.assertIn("David Brown", html)
+        self.assertNotIn("Smith", html)
+        self.assertNotIn("Johnson", html)
+
+    def test_list_is_sorted_by_last_name(self):
+        self.login()
+        html = self.list_html()
+        self.assertLess(html.index("Johnson"), html.index("Smith"))   # J before S
+
+    def test_list_shows_age_calculated_from_date_of_birth(self):
+        self.login()
+        html = self.list_html()
+        self.assertIn(f"<td>{age_from('1981-01-15')}</td>", html)    # John Smith
+
+    def test_list_links_open_the_patient_record(self):
+        self.login()
+        self.assertIn('href="/patients/1"', self.list_html())
+
+    def test_empty_list_shows_a_message(self):
+        self.login()
+        # Archive both active patients of dr_weber directly in the database.
+        import sqlite3
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("UPDATE patients SET is_archived = 1, archived_at = '2026-12-01T10:00:00Z' "
+                     "WHERE doctor_id = 1")
+        conn.commit()
+        conn.close()
+        self.assertIn("No patients yet.", self.list_html())
+
+
+class TestPatientRecordPage(PatientTestBase):
+    def test_record_shows_demographics_and_age(self):
+        self.login()
+        html = self.client.get(f"/patients/{WEBER_PATIENT}").get_data(as_text=True)
+        for text in ("MR001", "John Smith", "1981-01-15", "Male", "0123456789",
+                     "johnsmith@example.com", "Example Street 1, Germany", "O+"):
+            self.assertIn(text, html)
+        self.assertIn(f"{age_from('1981-01-15')} (born 1981-01-15)", html)
+
+    def test_record_shows_linked_clinical_data(self):
+        self.login()
+        html = self.client.get(f"/patients/{WEBER_PATIENT}").get_data(as_text=True)
+        self.assertIn("Penicillin", html)                      # allergy
+        self.assertIn("Type 2 diabetes mellitus", html)        # medical history
+        self.assertIn("Metformin", html)                       # medication
+        self.assertIn("132/84", html)                          # vital signs (blood pressure)
+
+    def test_record_does_not_show_other_patients_data(self):
+        self.login()
+        html = self.client.get(f"/patients/{WEBER_PATIENT}").get_data(as_text=True)
+        self.assertNotIn("Asthma", html)                       # Mary Johnson's condition
+        self.assertNotIn("Peanuts", html)                      # Okafor's patient's allergy
+
+    def test_record_has_edit_and_back_links(self):
+        self.login()
+        html = self.client.get(f"/patients/{WEBER_PATIENT}").get_data(as_text=True)
+        self.assertIn(f'href="/patients/{WEBER_PATIENT}/edit"', html)
+        self.assertIn('href="/patients/"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
