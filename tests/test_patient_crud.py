@@ -363,5 +363,121 @@ class TestRegisterPatient(PatientTestBase):
         self.assertEqual(self.count_patients(), before)
 
 
+# ---------------------------------------------------------------------------
+# Stage 5: UPDATE (edit a patient)
+# ---------------------------------------------------------------------------
+# John Smith (patient 1) as the edit form shows him, with a few changes.
+JOHN_EDITED = {"patientId": "MR001", "fullName": "John Peter Smith", "dob": "1981-01-15",
+               "gender": "Male", "phone": "0987 654321", "email": "john.smith@example.com",
+               "address": "New Street 2, Germany", "bloodGroup": "O+",
+               "allergies": ["Drug Allergy"], "medicalHistory": "Summary written by the doctor."}
+
+
+class TestEditPatient(PatientTestBase):
+    def edit(self, client=None, patient_id=WEBER_PATIENT, **changes):
+        return self.post(f"/patients/{patient_id}/edit", dict(JOHN_EDITED, **changes), client=client)
+
+    def john(self):
+        return self.sql("SELECT * FROM patients WHERE patient_id = ?", (WEBER_PATIENT,))[0]
+
+    def test_edit_form_is_prefilled_from_the_database(self):
+        self.login()
+        html = self.client.get(f"/patients/{WEBER_PATIENT}/edit").get_data(as_text=True)
+        for expected in ('value="MR001"', 'value="John Smith"', 'value="1981-01-15"',
+                         'value="0123456789"', 'value="johnsmith@example.com"',
+                         "Example Street 1, Germany"):
+            self.assertIn(expected, html)
+        # Ticked checkbox and selected options come from the stored values.
+        self.assertRegex(html, r'value="Drug Allergy"\s+checked')
+        self.assertRegex(html, r'value="Male"\s+checked')
+        self.assertIn('value="O+" selected', html)
+
+    def test_changes_are_saved(self):
+        self.login()
+        before = self.john()["updated_at"]
+        r = self.edit()
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers["Location"].endswith(f"/patients/{WEBER_PATIENT}"))
+        john = self.john()
+        self.assertEqual((john["first_name"], john["last_name"], john["phone"], john["address"]),
+                         ("John Peter", "Smith", "0987 654321", "New Street 2, Germany"))
+        self.assertEqual((john["doctor_id"], john["is_archived"]), (1, 0))   # unchanged
+        self.assertGreaterEqual(john["updated_at"], before)
+        page = self.client.get(f"/patients/{WEBER_PATIENT}").get_data(as_text=True)
+        self.assertIn("updated successfully", page)
+        self.assertIn("John Peter Smith", page)
+
+    def test_still_ticked_allergy_keeps_its_details(self):
+        self.login()
+        self.edit(allergies=["Drug Allergy", "Food Allergy"])
+        rows = self.sql("SELECT category, allergen FROM allergies WHERE patient_id = ? "
+                        "ORDER BY allergy_id", (WEBER_PATIENT,))
+        self.assertEqual([tuple(r) for r in rows],
+                         [("Drug Allergy", "Penicillin"),            # kept, with its details
+                          ("Food Allergy", "Not specified")])        # newly added
+
+    def test_unticked_allergy_is_removed(self):
+        self.login()
+        self.edit(allergies=["No Known Allergies"])
+        cats = [r[0] for r in self.sql("SELECT category FROM allergies WHERE patient_id = ?",
+                                       (WEBER_PATIENT,))]
+        self.assertEqual(cats, ["No Known Allergies"])
+
+    def test_history_summary_is_added_changed_and_removed(self):
+        self.login()
+        summary = ("SELECT description FROM medical_history WHERE patient_id = ? "
+                   "AND condition_name = 'Medical history (summary)'")
+        specific = "SELECT COUNT(*) FROM medical_history WHERE patient_id = ? AND condition_name != " \
+                   "'Medical history (summary)'"
+        self.edit(medicalHistory="First text.")
+        self.assertEqual(self.sql(summary, (WEBER_PATIENT,))[0][0], "First text.")
+        self.edit(medicalHistory="Second text.")
+        self.assertEqual(self.sql(summary, (WEBER_PATIENT,))[0][0], "Second text.")
+        self.edit(medicalHistory="")
+        self.assertEqual(self.sql(summary, (WEBER_PATIENT,)), [])
+        # The two specific diagnoses (diabetes, hypertension) were never touched.
+        self.assertEqual(self.sql(specific, (WEBER_PATIENT,))[0][0], 2)
+
+    def test_invalid_changes_save_nothing(self):
+        self.login()
+        before = tuple(self.john())
+        for change in ({"dob": "2999-01-01"}, {"dob": "2026-02-30"}, {"fullName": "John"},
+                       {"gender": "x"}, {"patientId": ""}):
+            r = self.edit(**change)
+            self.assertEqual(r.status_code, 200, change)
+        self.assertEqual(tuple(self.john()), before)
+
+    def test_code_of_another_own_patient_is_rejected(self):
+        self.login()
+        html = self.edit(patientId="MR002").get_data(as_text=True)    # Mary Johnson's code
+        self.assertIn("already used", html)
+        self.assertEqual(self.john()["patient_code"], "MR001")
+
+    def test_doctor_cannot_edit_other_doctors_patient(self):
+        self.login()                                                    # dr_weber
+        r = self.edit(patient_id=OKAFOR_PATIENT, fullName="Hacked Name")
+        self.assertEqual(r.status_code, 404)
+        sarah = self.sql("SELECT first_name, last_name FROM patients WHERE patient_id = 4")[0]
+        self.assertEqual(tuple(sarah), ("Sarah", "Williams"))
+
+    def test_owner_cannot_be_changed_through_form_fields(self):
+        self.login()
+        self.edit(doctor_id="2", is_archived="1", patient_id="4")
+        john = self.john()
+        self.assertEqual((john["doctor_id"], john["is_archived"]), (1, 0))
+
+    def test_archived_patient_cannot_be_edited(self):
+        self.login()
+        self.assertEqual(self.client.get(f"/patients/{WEBER_ARCHIVED}/edit").status_code, 404)
+        self.assertEqual(self.edit(patient_id=WEBER_ARCHIVED).status_code, 404)
+
+    def test_edit_without_csrf_token_is_rejected(self):
+        self.login()
+        before = tuple(self.john())
+        r = self.client.post(f"/patients/{WEBER_PATIENT}/edit", data=JOHN_EDITED)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(tuple(self.john()), before)
+
+
 if __name__ == "__main__":
     unittest.main()

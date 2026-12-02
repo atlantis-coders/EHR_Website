@@ -24,7 +24,8 @@ Build stages:
   Stage 2: security skeleton. Every route exists and already checks login
       and ownership.
   Stage 3: READ - the patient list and the patient record page.
-  Stage 4 (this version): CREATE - register a new patient.
+  Stage 4: CREATE - register a new patient.
+  Stage 5 (this version): UPDATE - edit a patient.
 """
 
 import sqlite3
@@ -325,12 +326,120 @@ def photo(patient_id):
     abort(404)
 
 
+def form_values_from_database(patient):
+    """Fill the edit form with what is currently stored for this patient.
+
+    The keys are the form's field names, the same ones validate_patient_form()
+    reads, so the form, the checker and the database always agree.
+    """
+    db = get_db()
+    allergy_rows = db.execute(
+        "SELECT DISTINCT category FROM allergies WHERE patient_id = ? ORDER BY category",
+        (patient["patient_id"],)).fetchall()
+    summary = db.execute(
+        "SELECT description FROM medical_history WHERE patient_id = ? AND condition_name = ?",
+        (patient["patient_id"], HISTORY_SUMMARY)).fetchone()
+    return {
+        "patientId": patient["patient_code"],
+        "fullName": f"{patient['first_name']} {patient['last_name']}",
+        "dob": patient["date_of_birth"],
+        "gender": patient["gender"],
+        "phone": patient["phone"],
+        "email": patient["email"] or "",
+        "address": patient["address"] or "",
+        "bloodGroup": patient["blood_group"] or "",
+        "allergies": [row["category"] for row in allergy_rows],
+        "medicalHistory": summary["description"] if summary else "",
+    }
+
+
 @bp.route("/<int:patient_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit(patient_id):
-    """UPDATE: edit a patient (Stage 5)."""
-    get_owned_patient(patient_id)
-    return _coming_soon("Edit patient", 5)
+    """UPDATE: edit a patient's information.
+
+    GET  -> the form, pre-filled from the database.
+    POST -> check the form with the SAME rules as registration, then save.
+    The ownership check comes first in both cases.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's patient
+
+    if request.method == "GET":
+        return render_template("patient_form.html", mode="edit",
+                               values=form_values_from_database(patient), photo=patient)
+
+    values, errors, clean = validate_patient_form(request.form)
+
+    if not errors:
+        try:
+            save_patient_changes(patient_id, clean)
+        except sqlite3.IntegrityError as exc:
+            kind, _details = describe_integrity_error(exc)
+            if kind == "unique":
+                errors.append("That Patient ID is already used by another of your patients "
+                              "(it may belong to an archived patient). Please choose another.")
+            else:
+                errors.append("The changes could not be saved. Please check the entries.")
+        else:
+            flash("Patient record updated successfully.", "success")
+            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
+                flash("The photo was not changed: photo upload is not part of this version yet.",
+                      "warning")
+            return redirect(url_for("patients.view", patient_id=patient_id))
+
+    for message in errors:
+        flash(message, "danger")
+    return render_template("patient_form.html", mode="edit", values=values, photo=patient)
+
+
+def save_patient_changes(patient_id, clean):
+    """Save the edited form as ONE transaction (all of it, or nothing)."""
+    with transaction() as conn:
+        # 1. The patient row. The WHERE clause repeats the ownership rule as a
+        #    second lock: even if this function were ever called without the
+        #    check, it could only change THIS doctor's active patient.
+        #    photo_filename is not in the list, so an existing photo is kept.
+        conn.execute(
+            "UPDATE patients SET patient_code = ?, first_name = ?, last_name = ?, "
+            "date_of_birth = ?, gender = ?, blood_group = ?, phone = ?, email = ?, "
+            "address = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
+            (clean["patient_code"], clean["first_name"], clean["last_name"],
+             clean["date_of_birth"], clean["gender"], clean["blood_group"],
+             clean["phone"], clean["email"], clean["address"],
+             patient_id, session["doctor_id"]),
+        )
+
+        # 2. Allergies: compare what is stored with what is ticked now.
+        #    Example: stored {Drug, Food}, ticked {Drug, Other}
+        #      -> remove Food, add Other, and KEEP the Drug row with its details
+        #         (e.g. "Penicillin, skin rash"), because it is still ticked.
+        stored = {row["category"] for row in conn.execute(
+            "SELECT category FROM allergies WHERE patient_id = ?", (patient_id,))}
+        ticked = set(clean["allergies"])
+        for category in stored - ticked:              # unticked -> remove
+            conn.execute("DELETE FROM allergies WHERE patient_id = ? AND category = ?",
+                         (patient_id, category))
+        for category in ticked - stored:              # newly ticked -> add
+            conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
+                         (patient_id, category))
+
+        # 3. The history textarea is ONE summary row. Other history rows
+        #    (specific diagnoses such as "Hypertension") are never touched here.
+        summary = conn.execute(
+            "SELECT history_id FROM medical_history WHERE patient_id = ? AND condition_name = ?",
+            (patient_id, HISTORY_SUMMARY)).fetchone()
+        text = clean["medical_history"]
+        if text and summary:                          # changed text -> update the row
+            conn.execute("UPDATE medical_history SET description = ?, "
+                         "updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+                         "WHERE history_id = ?", (text, summary["history_id"]))
+        elif text:                                    # first time text -> new row
+            conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
+                         "VALUES (?, ?, ?)", (patient_id, HISTORY_SUMMARY, text))
+        elif summary:                                 # textarea emptied -> remove the row
+            conn.execute("DELETE FROM medical_history WHERE history_id = ?",
+                         (summary["history_id"],))
 
 
 @bp.route("/<int:patient_id>/delete", methods=["POST"])   # POST only: a link can never archive
