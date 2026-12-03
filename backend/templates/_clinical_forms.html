@@ -1,0 +1,85 @@
+{# Forms to add a medication or vital signs. Included by view_patient.html. #}
+<div class="card shadow-sm p-4 mb-4" id="clinical-forms">
+    <h5 class="text-primary mb-3">Add Clinical Records</h5>
+
+    <div class="row g-4">
+        <!-- Add medication -->
+        <div class="col-lg-6">
+            <h6>Add a medication</h6>
+            <form method="post" action="{{ url_for('clinical.add_medication', patient_id=p.patient_id) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <div class="mb-2">
+                    <label for="medication_name" class="form-label">Medication</label>
+                    <input type="text" class="form-control" id="medication_name" name="medication_name"
+                           maxlength="100" placeholder="Example: Metformin" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label for="dosage" class="form-label">Dosage</label>
+                        <input type="text" class="form-control" id="dosage" name="dosage"
+                               maxlength="60" placeholder="Example: 500 mg">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="frequency" class="form-label">Frequency</label>
+                        <input type="text" class="form-control" id="frequency" name="frequency"
+                               maxlength="60" placeholder="Example: Twice daily">
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label for="start_date" class="form-label">Start date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="end_date" class="form-label">End date (optional)</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="med_notes" class="form-label">Notes (optional)</label>
+                    <textarea class="form-control" id="med_notes" name="notes" rows="2" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Add medication</button>
+            </form>
+        </div>
+
+        <!-- Add vital signs -->
+        <div class="col-lg-6">
+            <h6>Add vital signs <small class="text-muted">(recorded now)</small></h6>
+            <form method="post" action="{{ url_for('clinical.add_vitals', patient_id=p.patient_id) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label for="weight_kg" class="form-label">Weight (kg)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="weight_kg" name="weight_kg" placeholder="Example: 72.5">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="height_cm" class="form-label">Height (cm)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="height_cm" name="height_cm" placeholder="Example: 178">
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label for="temperature_c" class="form-label">Temperature (&deg;C)</label>
+                        <input type="text" inputmode="decimal" class="form-control" id="temperature_c" name="temperature_c" placeholder="Example: 36.6">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="pulse_bpm" class="form-label">Pulse (per minute)</label>
+                        <input type="text" inputmode="numeric" class="form-control" id="pulse_bpm" name="pulse_bpm" placeholder="Example: 72">
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="systolic_bp" class="form-label">Blood pressure: systolic</label>
+                        <input type="text" inputmode="numeric" class="form-control" id="systolic_bp" name="systolic_bp" placeholder="Example: 120">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="diastolic_bp" class="form-label">Blood pressure: diastolic</label>
+                        <input type="text" inputmode="numeric" class="form-control" id="diastolic_bp" name="diastolic_bp" placeholder="Example: 80">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Add vital signs</button>
+            </form>
+        </div>
+    </div>
+</div>

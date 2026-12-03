@@ -1,435 +1,468 @@
-"""Patient EHR records: list, create, read, update and delete (CRUD).
+"""Patient EHR records: list, register, view, edit and archive (CRUD).
 
-File:   backend/patients.py
+File:    backend/patients.py
+Author:  Josephine Namazzi (Role 5, EHR/CRUD Developer)
 
-Ownership rule (the most important line of the project):
-    every query that touches a patient also checks  doctor_id = session["doctor_id"].
-A doctor who types another doctor's patient id into the address bar gets
-"404 Not Found", exactly as if the patient did not exist.
+The most important security rule of the whole project lives in this file:
 
-"Delete" archives the patient (is_archived = 1). Medical records are never
-physically erased by the application; this follows the database design.
+    A doctor may only ever see or change THEIR OWN patients.
+
+How this file enforces it:
+  1. Every route has @login_required (Role 3's login guard from security.py),
+     so a visitor who is not logged in is sent to the login page.
+  2. The doctor's id is ALWAYS read from the session (set by the login code),
+     never from the form or the URL, so it cannot be faked by the user.
+  3. Every route that works on one patient calls get_owned_patient(), which
+     looks the patient up by BOTH patient_id AND doctor_id. Another doctor's
+     patient therefore looks exactly like a patient that does not exist: 404.
+
+"Delete" archives the patient (is_archived = 1) instead of erasing the row.
+This follows the database design (all clinical tables use ON DELETE RESTRICT),
+and medical records must be kept (in Germany for 10 years, section 630f BGB).
+
+Build stages:
+  Stage 2: security skeleton. Every route exists and already checks login
+      and ownership.
+  Stage 3: READ - the patient list and the patient record page.
+  Stage 4: CREATE - register a new patient.
+  Stage 5: UPDATE - edit a patient.
+  Stage 6 (this version): DELETE - archive a patient.
 """
 
-import os
-import secrets
 import sqlite3
 from datetime import date
 
-from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
-                   request, send_from_directory, session, url_for)
+from flask import (Blueprint, abort, flash, redirect, render_template, request,
+                   session, url_for)
 
 from .db import describe_integrity_error, get_db, transaction
-from .security import EMAIL_RE, iso, login_required, now_utc, split_full_name
+from .patient_validation import validate_patient_form
+from .security import login_required   # Role 3's login guard: one login system for the whole app
 
+# The medical-history textarea is stored as one row in medical_history with this
+# condition_name. view_patient.html shows rows with this exact name as plain text.
+HISTORY_SUMMARY = "Medical history (summary)"
+
+# A Blueprint is a group of related routes. All of them start with /patients,
+# and their names start with "patients." (for example url_for("patients.view")).
 bp = Blueprint("patients", __name__, url_prefix="/patients")
 
-GENDERS = ("Male", "Female", "Other")
-BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown")
-ALLERGY_CATEGORIES = ("Drug Allergy", "Food Allergy", "Other Allergy", "No Known Allergies")
-HISTORY_LABEL = "Medical history (summary)"   # the row that holds the textarea text
-PHONE_CHARS = set("0123456789+-()./ ")
+
+# ---------------------------------------------------------------------------
+# Security helpers (also used by Role 6: see clinical.py)
+# ---------------------------------------------------------------------------
+
+@bp.after_request
+def do_not_cache_patient_pages(response):
+    """Tell the browser never to store patient pages.
+
+    Without this, after a doctor logs out on a shared clinic computer, the
+    next person could press the Back button and see patient data again from
+    the browser's cache. This runs only for routes in THIS blueprint.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
-# ---------- helpers ----------
-def age_from(dob):
-    """Whole years between a 'YYYY-MM-DD' date of birth and today."""
-    born = date.fromisoformat(dob)
-    today = date.today()
-    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+def get_owned_patient(patient_id):
+    """Return the patient row ONLY if it belongs to the logged-in doctor.
 
+    Returns a 404 "Not Found" page in every other case:
+      - the patient belongs to another doctor,
+      - the patient does not exist,
+      - the patient is archived ("deleted"),
+      - nobody is logged in.
+    Using the same answer for all of them means an attacker cannot even find
+    out whether a patient id exists ("fail closed").
 
-def get_own_patient(patient_id):
-    """Return the patient only if it belongs to the logged-in doctor and is not archived."""
-    row = get_db().execute(
-        "SELECT * FROM patients WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
-        (patient_id, session["doctor_id"])).fetchone()
-    if row is None:
+    Use it at the start of EVERY route that works on one patient, before
+    reading or changing anything:
+
+        patient = get_owned_patient(patient_id)
+    """
+    doctor_id = session.get("doctor_id")   # .get() returns None instead of crashing
+    if doctor_id is None:
         abort(404)
-    return row
+
+    # The ? placeholders send the values separately from the SQL text,
+    # so nothing typed by a user can change the meaning of the query.
+    patient = get_db().execute(
+        "SELECT * FROM patients "
+        "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
+        (patient_id, doctor_id),
+    ).fetchone()
+
+    if patient is None:
+        abort(404)
+    return patient
 
 
-def detect_image_type(head):
-    """Look at the first bytes of the file, not the file name, to find the real type."""
-    if head.startswith(b"\xff\xd8\xff"):
-        return "jpg"
-    if head.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png"
-    if head.startswith((b"GIF87a", b"GIF89a")):
-        return "gif"
-    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
-        return "webp"
-    return None
+# The first version of this file called the helper get_own_patient, and
+# Role 6's clinical.py imports it under that name. Both names point to the
+# SAME function, so there is only one security check in the application.
+get_own_patient = get_owned_patient
 
 
-def save_photo(file_storage):
-    """Validate and store an uploaded photo. Returns (filename, error)."""
-    data = file_storage.read(current_app.config["MAX_PHOTO_BYTES"] + 1)
-    if len(data) > current_app.config["MAX_PHOTO_BYTES"]:
-        return None, "The photo is larger than 5 MB."
-    kind = detect_image_type(data[:16])
-    if kind is None:
-        return None, "The photo must be a JPG, PNG, GIF or WEBP image."
-    folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(folder, exist_ok=True)
-    filename = f"{secrets.token_hex(16)}.{kind}"      # random name: the original is never used
-    with open(os.path.join(folder, filename), "wb") as out:
-        out.write(data)
-    return filename, None
+def age_from(date_of_birth, today=None):
+    """Age in whole years from a 'YYYY-MM-DD' date of birth.
+
+    Example: born 1981-01-15
+        on 2027-01-14 -> 45   (birthday not reached yet this year)
+        on 2027-01-15 -> 46   (birthday today)
+
+    The trick: subtract the years, then subtract 1 more if this year's
+    birthday is still ahead. (month, day) pairs compare like dates:
+    (1, 14) < (1, 15) is True, so the birthday has not happened yet.
+    `today` is only passed by the tests, to use a fixed date.
+    """
+    born = date.fromisoformat(date_of_birth)
+    today = today or date.today()
+    birthday_still_ahead = (today.month, today.day) < (born.month, born.day)
+    return today.year - born.year - int(birthday_still_ahead)
 
 
-def remove_photo_file(filename):
-    if filename:
-        try:
-            os.remove(os.path.join(current_app.config["UPLOAD_FOLDER"], filename))
-        except OSError:
-            pass
+# ---------------------------------------------------------------------------
+# Routes. The route NAMES must stay the same because the navigation bar,
+# the dashboard and clinical.py link to them with url_for().
+# ---------------------------------------------------------------------------
 
-
-def parse_form(form):
-    """Read and validate the patient form. Returns (values, errors).
-    `values` always holds what to show again in the form; when `errors` is
-    empty it also holds the cleaned data ready for the database."""
-    code = form.get("patientId", "").strip()
-    full_name = " ".join(form.get("fullName", "").split())
-    dob = form.get("dob", "").strip()
-    gender = form.get("gender", "")
-    phone = form.get("phone", "").strip()
-    email = form.get("email", "").strip().lower()
-    address = form.get("address", "").strip()
-    blood = form.get("bloodGroup", "")
-    allergies = [a for a in form.getlist("allergies") if a in ALLERGY_CATEGORIES]
-    history = form.get("medicalHistory", "").strip()
-
-    errors = []
-    if not code or len(code) > 30:
-        errors.append("Patient ID is required (maximum 30 characters).")
-    names = split_full_name(full_name)
-    if not names:
-        errors.append("Please enter the patient's first and last name.")
-    try:
-        born = date.fromisoformat(dob)
-        if born > date.today() or born.year < 1900:
-            raise ValueError
-    except ValueError:
-        errors.append("Please choose a valid date of birth (not in the future).")
-    if gender not in GENDERS:
-        errors.append("Please choose a gender.")
-    if not (5 <= len(phone) <= 25 and set(phone) <= PHONE_CHARS):
-        errors.append("Please enter a valid phone number.")
-    if email and (not EMAIL_RE.match(email) or len(email) > 120):
-        errors.append("Please enter a valid email address or leave it empty.")
-    if len(address) > 300:
-        errors.append("The address is too long (maximum 300 characters).")
-    if blood and blood not in BLOOD_GROUPS:
-        errors.append("Please choose a blood group from the list.")
-    if "No Known Allergies" in allergies and len(allergies) > 1:
-        errors.append("'No Known Allergies' cannot be combined with another allergy.")
-    if len(history) > 5000:
-        errors.append("The medical history is too long (maximum 5000 characters).")
-
-    values = {"patientId": code, "fullName": full_name, "dob": dob, "gender": gender,
-              "phone": phone, "email": email, "address": address, "bloodGroup": blood,
-              "allergies": allergies, "medicalHistory": history}
-    if not errors:
-        values["clean"] = {"code": code, "first": names[0], "last": names[1], "dob": dob,
-                           "gender": gender, "phone": phone, "email": email or None,
-                           "address": address or None, "blood": blood or None}
-    return values, errors
-
-
-# ---------- list ----------
 @bp.route("/")
 @login_required
 def list_patients():
-    rows = get_db().execute(
-        "SELECT patient_id, patient_code, first_name, last_name, date_of_birth, gender, phone "
-        "FROM patients WHERE doctor_id = ? AND is_archived = 0 "
+    """READ: the logged-in doctor's ACTIVE patients, sorted by last name.
+
+    Two conditions in the WHERE clause do all the work:
+      doctor_id = ?      -> only this doctor's patients (value from the session)
+      is_archived = 0    -> "deleted" (archived) patients are hidden
+    Only the columns the table shows are selected (no address, email, etc.):
+    a page should never load more patient data than it needs.
+    """
+    patients = get_db().execute(
+        "SELECT patient_id, patient_code, first_name, last_name, "
+        "       date_of_birth, gender, phone "
+        "FROM patients "
+        "WHERE doctor_id = ? AND is_archived = 0 "
         "ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE",
-        (session["doctor_id"],)).fetchall()
-    return render_template("patients.html", patients=rows, age_from=age_from)
+        (session["doctor_id"],),
+    ).fetchall()
+    return render_template("patients.html", patients=patients, age_from=age_from)
 
 
-# ---------- create ----------
 @bp.route("/add", methods=["GET", "POST"])
 @login_required
 def add():
-    values = {"allergies": []}
-    if request.method == "POST":
-        values, errors = parse_form(request.form)
-        photo = request.files.get("patientPhoto")
-        filename = None
-        if photo and photo.filename and not errors:
-            filename, photo_error = save_photo(photo)
-            if photo_error:
-                errors.append(photo_error)
-        if not errors:
-            c = values["clean"]
-            try:
-                with transaction() as conn:
-                    cur = conn.execute(
-                        "INSERT INTO patients (doctor_id, patient_code, first_name, last_name, "
-                        "date_of_birth, gender, blood_group, phone, email, address, photo_filename) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (session["doctor_id"], c["code"], c["first"], c["last"], c["dob"],
-                         c["gender"], c["blood"], c["phone"], c["email"], c["address"], filename))
-                    pid = cur.lastrowid
-                    for category in values["allergies"]:
-                        conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
-                                     (pid, category))
-                    if values["medicalHistory"]:
-                        conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
-                                     "VALUES (?, ?, ?)", (pid, HISTORY_LABEL, values["medicalHistory"]))
-                flash("Patient registered successfully!", "success")
-                return redirect(url_for("patients.view", patient_id=pid))
-            except sqlite3.IntegrityError as exc:
-                kind, _ = describe_integrity_error(exc)
-                errors.append("That Patient ID is already used (it may belong to an archived patient)."
-                              if kind == "unique" else "The patient could not be saved. Please check the entries.")
-                remove_photo_file(filename)
-        for e in errors:
-            flash(e, "danger")
+    """CREATE: register a new patient.
+
+    GET  -> show the empty form.
+    POST -> check the form; if fine, save and go to the new patient's page.
+    """
+    if request.method == "GET":
+        return render_template("patient_form.html", mode="add", values={}, photo=None)
+
+    values, errors, clean = validate_patient_form(request.form)
+
+    if not errors:
+        try:
+            patient_id = save_new_patient(clean)
+        except sqlite3.IntegrityError as exc:
+            # The database refused the row. The usual reason is the UNIQUE
+            # (doctor_id, patient_code) rule: this doctor already used that code.
+            kind, _details = describe_integrity_error(exc)
+            if kind == "unique":
+                errors.append("That Patient ID is already used by one of your patients "
+                              "(it may belong to an archived patient). Please choose another.")
+            else:
+                # Never show the raw database message: it can reveal table details.
+                errors.append("The patient could not be saved. Please check the entries.")
+        else:
+            flash(f"Patient {clean['first_name']} {clean['last_name']} registered successfully.",
+                  "success")
+            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
+                flash("The photo was not saved: photo upload is not part of this version yet.",
+                      "warning")
+            # Post/Redirect/Get: after saving, send the browser to a NEW page.
+            # Pressing "refresh" there cannot submit the form (and create the
+            # patient) a second time.
+            return redirect(url_for("patients.view", patient_id=patient_id))
+
+    # Something was wrong: show the same form again, filled with what the
+    # doctor typed, plus the error messages.
+    for message in errors:
+        flash(message, "danger")
     return render_template("patient_form.html", mode="add", values=values, photo=None)
 
 
-# ---------- read ----------
-@bp.route("/<int:patient_id>")
-@login_required
-def view(patient_id):
-    p = get_own_patient(patient_id)
+def save_new_patient(clean):
+    """Insert the patient, the ticked allergies and the history text.
+
+    transaction() makes the three steps ONE unit: if any step fails, none of
+    them is saved, so there is never a patient with half of their data.
+    Returns the new patient's id.
+    """
+    with transaction() as conn:
+        cursor = conn.execute(
+            "INSERT INTO patients (doctor_id, patient_code, first_name, last_name, "
+            "date_of_birth, gender, blood_group, phone, email, address) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session["doctor_id"],                 # from the login session, NEVER from the form
+             clean["patient_code"], clean["first_name"], clean["last_name"],
+             clean["date_of_birth"], clean["gender"], clean["blood_group"],
+             clean["phone"], clean["email"], clean["address"]),
+        )
+        patient_id = cursor.lastrowid               # the id SQLite just created
+
+        for category in clean["allergies"]:         # one row per ticked checkbox
+            conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
+                         (patient_id, category))
+
+        if clean["medical_history"]:
+            conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
+                         "VALUES (?, ?, ?)",
+                         (patient_id, HISTORY_SUMMARY, clean["medical_history"]))
+    return patient_id
+
+
+def load_records(patient_id):
+    """Read every record linked to one patient, for display on the record page.
+
+    IMPORTANT: call this only AFTER get_owned_patient(patient_id) has passed.
+    These queries filter by patient_id alone; the ownership check before
+    them is what guarantees the patient belongs to the logged-in doctor.
+
+    Returns a dictionary such as {"allergies": [...], "medications": [...]}.
+    Newest entries come first, except allergies and history (order entered).
+    """
     db = get_db()
 
     def rows(sql):
         return db.execute(sql, (patient_id,)).fetchall()
 
-    def bp_text(v):
-        return f"{v['systolic_bp']}/{v['diastolic_bp']}" if v["systolic_bp"] else None
+    return {
+        "allergies": rows("SELECT * FROM allergies WHERE patient_id = ? ORDER BY allergy_id"),
+        "history": rows("SELECT * FROM medical_history WHERE patient_id = ? ORDER BY history_id"),
+        "medications": rows("SELECT * FROM medications WHERE patient_id = ? "
+                            "ORDER BY medication_id"),
+        "encounters": rows("SELECT * FROM encounters WHERE patient_id = ? "
+                           "ORDER BY exam_date DESC"),
+        "vitals": rows("SELECT * FROM vital_signs WHERE patient_id = ? "
+                       "ORDER BY recorded_at DESC"),
+        "immunizations": rows("SELECT * FROM immunizations WHERE patient_id = ? "
+                              "ORDER BY date_administered DESC"),
+        "labs": rows("SELECT * FROM lab_results WHERE patient_id = ? "
+                     "ORDER BY test_date DESC"),
+    }
 
-    medications = rows("SELECT * FROM medications WHERE patient_id = ? ORDER BY medication_id")
-    encounters = rows("SELECT * FROM encounters WHERE patient_id = ? ORDER BY exam_date DESC")
-    vitals = rows("SELECT * FROM vital_signs WHERE patient_id = ? ORDER BY recorded_at DESC")
-    immunizations = rows("SELECT * FROM immunizations WHERE patient_id = ? ORDER BY date_administered DESC")
-    labs = rows("SELECT * FROM lab_results WHERE patient_id = ? ORDER BY test_date DESC")
 
-    # Read-only clinical tables: (title, column headers, rows of cell values).
-    sections = [
-        ("Medications", ["Medication", "Dosage", "Frequency", "Start", "End"],
+def clinical_tables(records):
+    """Turn the clinical records into simple tables for the template.
+
+    The template draws every table the same way, so each one is just:
+        (title, column headings, list of rows)
+    Adding a new table later means adding one entry here, not new HTML.
+    """
+    def blood_pressure(v):
+        # Stored as two numbers; shown as "120/80". None if not measured.
+        if v["systolic_bp"] is None:
+            return None
+        return f"{v['systolic_bp']}/{v['diastolic_bp']}"
+
+    return [
+        ("Medications",
+         ["Medication", "Dosage", "Frequency", "Start", "End"],
          [(m["medication_name"], m["dosage"], m["frequency"], m["start_date"], m["end_date"])
-          for m in medications]),
-        ("Encounters", ["Date", "Reason for visit", "Clinical notes"],
-         [(e["exam_date"], e["reason_for_visit"], e["clinical_notes"]) for e in encounters]),
-        ("Vital signs", ["Recorded", "Weight (kg)", "Height (cm)", "Temp (\u00b0C)", "Blood pressure", "Pulse"],
-         [(v["recorded_at"], v["weight_kg"], v["height_cm"], v["temperature_c"], bp_text(v), v["pulse_bpm"])
-          for v in vitals]),
-        ("Immunizations", ["Vaccine", "Dose", "Date", "Next due"],
+          for m in records["medications"]]),
+        ("Encounters",
+         ["Date", "Reason for visit", "Clinical notes"],
+         [(e["exam_date"], e["reason_for_visit"], e["clinical_notes"])
+          for e in records["encounters"]]),
+        ("Vital signs",
+         ["Recorded", "Weight (kg)", "Height (cm)", "Temp (°C)", "Blood pressure", "Pulse"],
+         [(v["recorded_at"], v["weight_kg"], v["height_cm"], v["temperature_c"],
+           blood_pressure(v), v["pulse_bpm"])
+          for v in records["vitals"]]),
+        ("Immunizations",
+         ["Vaccine", "Dose", "Date", "Next due"],
          [(i["vaccine_name"], i["dose_number"], i["date_administered"], i["next_due_date"])
-          for i in immunizations]),
-        ("Laboratory results", ["Test", "Result", "Unit", "Reference range", "Date"],
-         [(l["test_name"], l["result_value"], l["unit"], l["reference_range"], l["test_date"])
-          for l in labs]),
+          for i in records["immunizations"]]),
+        ("Laboratory results",
+         ["Test", "Result", "Unit", "Reference range", "Date"],
+         [(lab["test_name"], lab["result_value"], lab["unit"], lab["reference_range"],
+           lab["test_date"])
+          for lab in records["labs"]]),
     ]
 
+
+@bp.route("/<int:patient_id>")
+@login_required
+def view(patient_id):
+    """READ: one patient's full record.
+
+    Step 1 is ALWAYS the ownership check. Only after it passes do we read
+    the patient's other records.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's patient
+    records = load_records(patient_id)
     return render_template(
-        "view_patient.html", p=p, age=age_from(p["date_of_birth"]), sections=sections,
-        allergies=rows("SELECT * FROM allergies WHERE patient_id = ? ORDER BY allergy_id"),
-        history=rows("SELECT * FROM medical_history WHERE patient_id = ? ORDER BY history_id"))
+        "view_patient.html",
+        p=patient,
+        age=age_from(patient["date_of_birth"]),
+        allergies=records["allergies"],
+        history=records["history"],
+        sections=clinical_tables(records),
+    )
 
 
 @bp.route("/<int:patient_id>/photo")
 @login_required
 def photo(patient_id):
-    p = get_own_patient(patient_id)
-    if not p["photo_filename"]:
-        abort(404)
-    response = send_from_directory(current_app.config["UPLOAD_FOLDER"], p["photo_filename"])
-    response.headers["Cache-Control"] = "private, max-age=300"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    """Patient photo (kept for the image feature; final owner agreed with Role 6)."""
+    get_owned_patient(patient_id)
+    abort(404)
 
 
-# ---------- update ----------
+def form_values_from_database(patient):
+    """Fill the edit form with what is currently stored for this patient.
+
+    The keys are the form's field names, the same ones validate_patient_form()
+    reads, so the form, the checker and the database always agree.
+    """
+    db = get_db()
+    allergy_rows = db.execute(
+        "SELECT DISTINCT category FROM allergies WHERE patient_id = ? ORDER BY category",
+        (patient["patient_id"],)).fetchall()
+    summary = db.execute(
+        "SELECT description FROM medical_history WHERE patient_id = ? AND condition_name = ?",
+        (patient["patient_id"], HISTORY_SUMMARY)).fetchone()
+    return {
+        "patientId": patient["patient_code"],
+        "fullName": f"{patient['first_name']} {patient['last_name']}",
+        "dob": patient["date_of_birth"],
+        "gender": patient["gender"],
+        "phone": patient["phone"],
+        "email": patient["email"] or "",
+        "address": patient["address"] or "",
+        "bloodGroup": patient["blood_group"] or "",
+        "allergies": [row["category"] for row in allergy_rows],
+        "medicalHistory": summary["description"] if summary else "",
+    }
+
+
 @bp.route("/<int:patient_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit(patient_id):
-    p = get_own_patient(patient_id)
-    db = get_db()
-    if request.method == "POST":
-        values, errors = parse_form(request.form)
-        new_file = None
-        photo_file = request.files.get("patientPhoto")
-        if photo_file and photo_file.filename and not errors:
-            new_file, photo_error = save_photo(photo_file)
-            if photo_error:
-                errors.append(photo_error)
-        if not errors:
-            c = values["clean"]
-            old_file = p["photo_filename"]
-            if new_file:
-                final_file = new_file
-            elif request.form.get("remove_photo"):
-                final_file = None
+    """UPDATE: edit a patient's information.
+
+    GET  -> the form, pre-filled from the database.
+    POST -> check the form with the SAME rules as registration, then save.
+    The ownership check comes first in both cases.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's patient
+
+    if request.method == "GET":
+        return render_template("patient_form.html", mode="edit",
+                               values=form_values_from_database(patient), photo=patient)
+
+    values, errors, clean = validate_patient_form(request.form)
+
+    if not errors:
+        try:
+            save_patient_changes(patient_id, clean)
+        except sqlite3.IntegrityError as exc:
+            kind, _details = describe_integrity_error(exc)
+            if kind == "unique":
+                errors.append("That Patient ID is already used by another of your patients "
+                              "(it may belong to an archived patient). Please choose another.")
             else:
-                final_file = old_file
-            try:
-                with transaction() as conn:
-                    conn.execute(
-                        "UPDATE patients SET patient_code = ?, first_name = ?, last_name = ?, "
-                        "date_of_birth = ?, gender = ?, blood_group = ?, phone = ?, email = ?, "
-                        "address = ?, photo_filename = ?, updated_at = ? "
-                        "WHERE patient_id = ? AND doctor_id = ?",
-                        (c["code"], c["first"], c["last"], c["dob"], c["gender"], c["blood"],
-                         c["phone"], c["email"], c["address"], final_file, iso(now_utc()),
-                         patient_id, session["doctor_id"]))
-                    # Allergies: keep rows (and their details) of categories still ticked.
-                    existing = {r["category"] for r in conn.execute(
-                        "SELECT category FROM allergies WHERE patient_id = ?", (patient_id,))}
-                    wanted = set(values["allergies"])
-                    for category in existing - wanted:
-                        conn.execute("DELETE FROM allergies WHERE patient_id = ? AND category = ?",
-                                     (patient_id, category))
-                    for category in wanted - existing:
-                        conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
-                                     (patient_id, category))
-                    # Medical history textarea: one summary row, created / updated / removed.
-                    row = conn.execute("SELECT history_id FROM medical_history "
-                                       "WHERE patient_id = ? AND condition_name = ?",
-                                       (patient_id, HISTORY_LABEL)).fetchone()
-                    text = values["medicalHistory"]
-                    if text and row:
-                        conn.execute("UPDATE medical_history SET description = ?, updated_at = ? "
-                                     "WHERE history_id = ?", (text, iso(now_utc()), row["history_id"]))
-                    elif text:
-                        conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
-                                     "VALUES (?, ?, ?)", (patient_id, HISTORY_LABEL, text))
-                    elif row:
-                        conn.execute("DELETE FROM medical_history WHERE history_id = ?", (row["history_id"],))
-                if final_file != old_file:
-                    remove_photo_file(old_file)
-                flash("Patient record updated successfully!", "success")
-                return redirect(url_for("patients.view", patient_id=patient_id))
-            except sqlite3.IntegrityError as exc:
-                kind, _ = describe_integrity_error(exc)
-                errors.append("That Patient ID is already used by another of your patients."
-                              if kind == "unique" else "The patient could not be saved. Please check the entries.")
-                remove_photo_file(new_file)
-        for e in errors:
-            flash(e, "danger")
-        return render_template("patient_form.html", mode="edit", values=values, photo=p)
+                errors.append("The changes could not be saved. Please check the entries.")
+        else:
+            flash("Patient record updated successfully.", "success")
+            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
+                flash("The photo was not changed: photo upload is not part of this version yet.",
+                      "warning")
+            return redirect(url_for("patients.view", patient_id=patient_id))
 
-    allergies = [r["category"] for r in db.execute(
-        "SELECT category FROM allergies WHERE patient_id = ? ORDER BY allergy_id", (patient_id,))]
-    summary = db.execute("SELECT description FROM medical_history WHERE patient_id = ? AND condition_name = ?",
-                         (patient_id, HISTORY_LABEL)).fetchone()
-    values = {"patientId": p["patient_code"], "fullName": f"{p['first_name']} {p['last_name']}",
-              "dob": p["date_of_birth"], "gender": p["gender"], "phone": p["phone"],
-              "email": p["email"] or "", "address": p["address"] or "",
-              "bloodGroup": p["blood_group"] or "", "allergies": allergies,
-              "medicalHistory": summary["description"] if summary else ""}
-    return render_template("patient_form.html", mode="edit", values=values, photo=p)
+    for message in errors:
+        flash(message, "danger")
+    return render_template("patient_form.html", mode="edit", values=values, photo=patient)
 
 
-# ---------- delete (archive) ----------
-@bp.route("/<int:patient_id>/delete", methods=["POST"])
+def save_patient_changes(patient_id, clean):
+    """Save the edited form as ONE transaction (all of it, or nothing)."""
+    with transaction() as conn:
+        # 1. The patient row. The WHERE clause repeats the ownership rule as a
+        #    second lock: even if this function were ever called without the
+        #    check, it could only change THIS doctor's active patient.
+        #    photo_filename is not in the list, so an existing photo is kept.
+        conn.execute(
+            "UPDATE patients SET patient_code = ?, first_name = ?, last_name = ?, "
+            "date_of_birth = ?, gender = ?, blood_group = ?, phone = ?, email = ?, "
+            "address = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
+            (clean["patient_code"], clean["first_name"], clean["last_name"],
+             clean["date_of_birth"], clean["gender"], clean["blood_group"],
+             clean["phone"], clean["email"], clean["address"],
+             patient_id, session["doctor_id"]),
+        )
+
+        # 2. Allergies: compare what is stored with what is ticked now.
+        #    Example: stored {Drug, Food}, ticked {Drug, Other}
+        #      -> remove Food, add Other, and KEEP the Drug row with its details
+        #         (e.g. "Penicillin, skin rash"), because it is still ticked.
+        stored = {row["category"] for row in conn.execute(
+            "SELECT category FROM allergies WHERE patient_id = ?", (patient_id,))}
+        ticked = set(clean["allergies"])
+        for category in stored - ticked:              # unticked -> remove
+            conn.execute("DELETE FROM allergies WHERE patient_id = ? AND category = ?",
+                         (patient_id, category))
+        for category in ticked - stored:              # newly ticked -> add
+            conn.execute("INSERT INTO allergies (patient_id, category) VALUES (?, ?)",
+                         (patient_id, category))
+
+        # 3. The history textarea is ONE summary row. Other history rows
+        #    (specific diagnoses such as "Hypertension") are never touched here.
+        summary = conn.execute(
+            "SELECT history_id FROM medical_history WHERE patient_id = ? AND condition_name = ?",
+            (patient_id, HISTORY_SUMMARY)).fetchone()
+        text = clean["medical_history"]
+        if text and summary:                          # changed text -> update the row
+            conn.execute("UPDATE medical_history SET description = ?, "
+                         "updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+                         "WHERE history_id = ?", (text, summary["history_id"]))
+        elif text:                                    # first time text -> new row
+            conn.execute("INSERT INTO medical_history (patient_id, condition_name, description) "
+                         "VALUES (?, ?, ?)", (patient_id, HISTORY_SUMMARY, text))
+        elif summary:                                 # textarea emptied -> remove the row
+            conn.execute("DELETE FROM medical_history WHERE history_id = ?",
+                         (summary["history_id"],))
+
+
+@bp.route("/<int:patient_id>/delete", methods=["POST"])   # POST only: a link can never archive
 @login_required
 def delete(patient_id):
-    get_own_patient(patient_id)
-    now = iso(now_utc())
+    """DELETE: archive a patient. Nothing is erased.
+
+    Why POST only?  A GET link could be triggered without the doctor meaning
+    to (a prefetching browser, an <img> tag on another website). A POST needs
+    a submitted form, and every form carries the CSRF token.
+
+    The "Are you sure?" question is asked in the browser before this route
+    is reached: the Delete forms have data-confirm, handled by static/js/script.js.
+    """
+    patient = get_owned_patient(patient_id)          # 404 unless it is this doctor's ACTIVE patient
+
     with transaction() as conn:
-        conn.execute("UPDATE patients SET is_archived = 1, archived_at = ?, updated_at = ? "
-                     "WHERE patient_id = ? AND doctor_id = ?",
-                     (now, now, patient_id, session["doctor_id"]))
-    flash("Patient record deleted successfully.", "success")
+        # Both columns change together; a CHECK rule in schema.sql guarantees
+        # that is_archived = 1 always comes with an archived_at time.
+        # The WHERE clause repeats the ownership rule as a second lock.
+        conn.execute(
+            "UPDATE patients "
+            "SET is_archived = 1, "
+            "    archived_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), "
+            "    updated_at  = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
+            (patient_id, session["doctor_id"]),
+        )
+
+    flash(f"Patient {patient['first_name']} {patient['last_name']} was deleted "
+          "(archived: the record is kept but no longer shown).", "success")
     return redirect(url_for("patients.list_patients"))
-
-
-# ---------- clinical records: add ----------
-VITAL_FIELDS = {   # column: (label, type, min, max)
-    "weight_kg": ("Weight", float, 0.5, 500),
-    "height_cm": ("Height", float, 20, 272),
-    "temperature_c": ("Temperature", float, 30, 45),
-    "systolic_bp": ("Systolic pressure", int, 50, 300),
-    "diastolic_bp": ("Diastolic pressure", int, 20, 200),
-    "pulse_bpm": ("Pulse", int, 20, 300),
-}
-
-
-def parse_medication(form):
-    name = form.get("medication_name", "").strip()
-    values = {"medication_name": name}
-    errors = []
-    if not name or len(name) > 100:
-        errors.append("Medication name is required (maximum 100 characters).")
-    for key in ("dosage", "frequency"):
-        text = form.get(key, "").strip()
-        if len(text) > 100:
-            errors.append(f"{key.title()} is too long (maximum 100 characters).")
-        values[key] = text or None
-    for key in ("start_date", "end_date"):
-        text = form.get(key, "").strip()
-        values[key] = text or None
-        if text:
-            try:
-                values[key] = date.fromisoformat(text).isoformat()
-            except ValueError:
-                errors.append("Please enter valid dates.")
-    if not errors and values["start_date"] and values["end_date"]:
-        if values["end_date"] < values["start_date"]:
-            errors.append("The end date cannot be before the start date.")
-    return values, errors
-
-
-def parse_vitals(form):
-    values, errors = {}, []
-    for key, (label, cast, low, high) in VITAL_FIELDS.items():
-        text = form.get(key, "").strip()
-        values[key] = None
-        if not text:
-            continue
-        try:
-            number = cast(text)
-            if not low <= number <= high:
-                raise ValueError
-            values[key] = number
-        except ValueError:
-            errors.append(f"{label} must be between {low} and {high}.")
-    if not errors:
-        sys_bp, dia_bp = values["systolic_bp"], values["diastolic_bp"]
-        if all(v is None for v in values.values()):
-            errors.append("Enter at least one measurement.")
-        elif (sys_bp is None) != (dia_bp is None):
-            errors.append("Enter both blood pressure values.")
-        elif sys_bp is not None and sys_bp <= dia_bp:
-            errors.append("Systolic must be greater than diastolic.")
-    if not errors:
-        values["recorded_at"] = iso(now_utc())
-    return values, errors
-
-def add_record(patient_id, table, parser, message):
-    """Shared steps. `table` and the column names come from our code, never from the user."""
-    get_own_patient(patient_id)
-    values, errors = parser(request.form)
-    if not errors:
-        columns = ["patient_id", *values]
-        marks = ", ".join("?" for _ in columns)
-        try:
-            with transaction() as conn:
-                conn.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",
-                             (patient_id, *values.values()))
-            flash(message, "success")
-        except sqlite3.IntegrityError:
-            errors.append("The record could not be saved. Please check the entries.")
-    for e in errors:
-        flash(e, "danger")
-    return redirect(url_for("patients.view", patient_id=patient_id))
-
-
-@bp.route("/<int:patient_id>/medications/add", methods=["POST"])
-@login_required
-def add_medication(patient_id):
-    return add_record(patient_id, "medications", parse_medication, "Medication added.")
-
-
-@bp.route("/<int:patient_id>/vitals/add", methods=["POST"])
-@login_required
-def add_vitals(patient_id):
-    return add_record(patient_id, "vital_signs", parse_vitals, "Vital signs added.")

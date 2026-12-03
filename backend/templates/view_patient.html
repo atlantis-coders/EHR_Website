@@ -73,8 +73,8 @@
         </div>
     </div>
 
-    <!-- Further clinical records (read-only for now) -->
-    <div class="card shadow-sm p-4 mb-4">
+    <!-- Clinical records (new entries are added with the forms below) -->
+    <div class="card shadow-sm p-4 mb-4" id="clinical">
         <h5 class="text-primary mb-3">Clinical Records</h5>
 
         {% for title, headers, rows in sections %}
@@ -96,6 +96,8 @@
         {% endfor %}
     </div>
 
+    {% include "_clinical_forms.html" %}
+
     <!-- Action Buttons -->
     <div class="mb-4 d-flex gap-2 flex-wrap">
         <a href="{{ url_for('patients.edit', patient_id=p.patient_id) }}" class="btn btn-warning">Edit Patient</a>
@@ -107,5 +109,4 @@
         </form>
     </div>
 </div>
-{% include "clinical_forms.html" %}
 {% endblock %}
