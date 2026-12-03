@@ -210,7 +210,7 @@ class AppFlowTest(unittest.TestCase):
     # Photo upload and display belong to Role 6 (Ruben). These two tests describe
     # the finished feature. They are skipped until it is delivered: then remove
     # the @unittest.skip lines and make them pass.
-    @unittest.skip("Photo upload/display is Role 6's job and is not on main yet")
+    
     def test_photo_upload_and_display(self):
         self.login()
         data = dict(PATIENT, patientPhoto=(io.BytesIO(PNG), "me.png"))
@@ -257,7 +257,6 @@ class AppFlowTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("already used", r.get_data(as_text=True))
 
-    @unittest.skip("Photo upload/display is Role 6's job and is not on main yet")
     def test_fake_image_is_rejected(self):
         self.login()
         data = dict(PATIENT, patientPhoto=(io.BytesIO(b"<script>alert(1)</script>"), "evil.png"))

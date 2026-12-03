@@ -32,12 +32,13 @@ Build stages:
 import sqlite3
 from datetime import date
 
-from flask import (Blueprint, abort, flash, redirect, render_template, request,
-                   session, url_for)
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
+                   request, send_from_directory, session, url_for)
 
 from .db import describe_integrity_error, get_db, transaction
 from .patient_validation import validate_patient_form
 from .security import login_required   # Role 3's login guard: one login system for the whole app
+from .photos import delete_photo, save_photo
 
 # The medical-history textarea is stored as one row in medical_history with this
 # condition_name. view_patient.html shows rows with this exact name as plain text.
@@ -161,28 +162,26 @@ def add():
 
     values, errors, clean = validate_patient_form(request.form)
 
+    filename = None
+    if not errors:
+        filename, photo_error = save_photo(request.files.get("patientPhoto"))
+        if photo_error:
+            errors.append(photo_error)
+
     if not errors:
         try:
-            patient_id = save_new_patient(clean)
+            patient_id = save_new_patient(clean, filename)
         except sqlite3.IntegrityError as exc:
-            # The database refused the row. The usual reason is the UNIQUE
-            # (doctor_id, patient_code) rule: this doctor already used that code.
+            delete_photo(filename)
             kind, _details = describe_integrity_error(exc)
             if kind == "unique":
                 errors.append("That Patient ID is already used by one of your patients "
                               "(it may belong to an archived patient). Please choose another.")
             else:
-                # Never show the raw database message: it can reveal table details.
                 errors.append("The patient could not be saved. Please check the entries.")
         else:
             flash(f"Patient {clean['first_name']} {clean['last_name']} registered successfully.",
                   "success")
-            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
-                flash("The photo was not saved: photo upload is not part of this version yet.",
-                      "warning")
-            # Post/Redirect/Get: after saving, send the browser to a NEW page.
-            # Pressing "refresh" there cannot submit the form (and create the
-            # patient) a second time.
             return redirect(url_for("patients.view", patient_id=patient_id))
 
     # Something was wrong: show the same form again, filled with what the
@@ -192,7 +191,7 @@ def add():
     return render_template("patient_form.html", mode="add", values=values, photo=None)
 
 
-def save_new_patient(clean):
+def save_new_patient(clean, photo_filename=None):
     """Insert the patient, the ticked allergies and the history text.
 
     transaction() makes the three steps ONE unit: if any step fails, none of
@@ -202,12 +201,12 @@ def save_new_patient(clean):
     with transaction() as conn:
         cursor = conn.execute(
             "INSERT INTO patients (doctor_id, patient_code, first_name, last_name, "
-            "date_of_birth, gender, blood_group, phone, email, address) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (session["doctor_id"],                 # from the login session, NEVER from the form
+            "date_of_birth, gender, blood_group, phone, email, address, photo_filename) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session["doctor_id"],
              clean["patient_code"], clean["first_name"], clean["last_name"],
              clean["date_of_birth"], clean["gender"], clean["blood_group"],
-             clean["phone"], clean["email"], clean["address"]),
+             clean["phone"], clean["email"], clean["address"], photo_filename),
         )
         patient_id = cursor.lastrowid               # the id SQLite just created
 
@@ -315,9 +314,13 @@ def view(patient_id):
 @bp.route("/<int:patient_id>/photo")
 @login_required
 def photo(patient_id):
-    """Patient photo (kept for the image feature; final owner agreed with Role 6)."""
-    get_owned_patient(patient_id)
-    abort(404)
+    """Send the photo only to the doctor who owns the patient."""
+    patient = get_owned_patient(patient_id)
+    if not patient["photo_filename"]:
+        abort(404)
+    response = send_from_directory(current_app.config["UPLOAD_FOLDER"], patient["photo_filename"])
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def form_values_from_database(patient):
@@ -364,10 +367,19 @@ def edit(patient_id):
 
     values, errors, clean = validate_patient_form(request.form)
 
+    new_file = None
     if not errors:
+        new_file, photo_error = save_photo(request.files.get("patientPhoto"))
+        if photo_error:
+            errors.append(photo_error)
+
+    if not errors:
+        old_file = patient["photo_filename"]
+        final_file = new_file or (None if request.form.get("remove_photo") else old_file)
         try:
-            save_patient_changes(patient_id, clean)
+            save_patient_changes(patient_id, clean, final_file)
         except sqlite3.IntegrityError as exc:
+            delete_photo(new_file)
             kind, _details = describe_integrity_error(exc)
             if kind == "unique":
                 errors.append("That Patient ID is already used by another of your patients "
@@ -375,10 +387,9 @@ def edit(patient_id):
             else:
                 errors.append("The changes could not be saved. Please check the entries.")
         else:
+            if final_file != old_file:
+                delete_photo(old_file)
             flash("Patient record updated successfully.", "success")
-            if request.files.get("patientPhoto") and request.files["patientPhoto"].filename:
-                flash("The photo was not changed: photo upload is not part of this version yet.",
-                      "warning")
             return redirect(url_for("patients.view", patient_id=patient_id))
 
     for message in errors:
@@ -386,7 +397,7 @@ def edit(patient_id):
     return render_template("patient_form.html", mode="edit", values=values, photo=patient)
 
 
-def save_patient_changes(patient_id, clean):
+def save_patient_changes(patient_id, clean, photo_filename):
     """Save the edited form as ONE transaction (all of it, or nothing)."""
     with transaction() as conn:
         # 1. The patient row. The WHERE clause repeats the ownership rule as a
@@ -396,11 +407,12 @@ def save_patient_changes(patient_id, clean):
         conn.execute(
             "UPDATE patients SET patient_code = ?, first_name = ?, last_name = ?, "
             "date_of_birth = ?, gender = ?, blood_group = ?, phone = ?, email = ?, "
-            "address = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "address = ?, photo_filename = ?, "
+            "updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
             "WHERE patient_id = ? AND doctor_id = ? AND is_archived = 0",
             (clean["patient_code"], clean["first_name"], clean["last_name"],
              clean["date_of_birth"], clean["gender"], clean["blood_group"],
-             clean["phone"], clean["email"], clean["address"],
+             clean["phone"], clean["email"], clean["address"], photo_filename,
              patient_id, session["doctor_id"]),
         )
 
