@@ -49,7 +49,7 @@ EHR_Website/
 │   ├── __init__.py        # application factory, security headers, error pages
 │   ├── config.py          # settings (database path, email, uploads)
 │   ├── db.py              # database connection and transactions (Database developer)
-│   ├── auth.py            # registration, strong pass suggestion, registration with email confirmation, login with username & password check, logout, pass forget with email
+│   ├── auth.py            # registration, strong pass suggestion, registration with email confirmation, login with username & pass check, logout, pass forget with email
 │   ├── patients.py        # patient EHR create / read / update / delete + photo upload
 │   ├── main.py            # home, EHR information, about, dashboard
 │   ├── security.py        # CSRF protection, password rules, login guard
