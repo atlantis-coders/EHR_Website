@@ -15,6 +15,8 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 - Doctor registration with email confirmation, login, strong password suggestion, forgot password
 - Patient EHR CRUD (each doctor sees only their own patients)
 - EHR form with: 3+ text inputs, checkbox, radio buttons, date field with datepicker, textarea, image upload and display
+- Medication and vital signs records on the patient page
+- Works without internet (Bootstrap and Flatpickr are stored in the project)
 - SUS (System Usability Scale) evaluation
 
 ## Technology
@@ -23,8 +25,8 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 | Frontend | HTML5, CSS3, Bootstrap 5, a little JavaScript, Flatpickr (datepicker) |
 | Backend | Python + Flask (Jinja2 templates) |
 | Database | SQLite |
-| Security | Werkzeug password hashing |
-| Email | Flask-Mail |
+| Security | Werkzeug password hashing, CSRF tokens, parameterised SQL queries |
+| Email | Python smtplib (Gmail SMTP) |
 
 ## System architecture
 ![Architecture](docs/architecture-diagram.png)
@@ -43,23 +45,27 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 ## Folder structure
 ```
 EHR_Website/
-├── app.py                 # starts the application (python app.py)
-├── requirements.txt       # Python packages (Flask)
-├── backend/               # Flask application
-│   ├── __init__.py        # application factory, security headers, error pages
-│   ├── config.py          # settings (database path, email, uploads)
-│   ├── db.py              # database connection and transactions (Database developer)
-│   ├── auth.py            # registration, strong pass suggestion, registration with email confirmation, login with username & pass check, logout, pass forget with email
-│   ├── patients.py        # patient EHR create / read / update / delete + photo upload
-│   ├── main.py            # home, EHR information, about, dashboard
-│   ├── security.py        # CSRF protection, password rules, login guard
-│   ├── mailer.py          # sends emails (or prints them in the terminal)
-│   ├── templates/         # HTML pages (Jinja2), based on the Frontend developer's design
-│   └── static/            # css, js, images
-├── database/              # schema.sql, sample_data.sql, init_db.py, data_dictionary.md
-├── tests/                 # automatic tests (database + whole application)
-├── instance/              # the SQLite database and uploaded photos (never committed)
-└── docs/                  # architecture diagram, report, presentation
+├── app.py                    # starts the application (python app.py)
+├── requirements.txt          # Python packages (Flask)
+├── backend/                  # Flask application
+│   ├── __init__.py           # application factory, security headers, error pages
+│   ├── config.py             # settings (database path, email, uploads)
+│   ├── db.py                 # database connection and transactions (Database developer)
+│   ├── auth.py               # registration, strong password suggestion, registration with email confirmation,
+│   │                         #   login with username & password check, logout, forgot password with email
+│   ├── patients.py           # patient EHR create / read / update / delete (archive) + photo upload and display
+│   ├── patient_validation.py # server-side checking of the patient form (EHR/CRUD developer)
+│   ├── clinical.py           # add medications and vital signs to a patient
+│   ├── main.py               # home, EHR information, about, dashboard
+│   ├── security.py           # CSRF protection, password rules, login guard
+│   ├── mailer.py             # sends emails (or prints them in the terminal)
+│   ├── templates/            # HTML pages (Jinja2), based on the Frontend developer's design
+│   └── static/               # css, js, images, vendor (Bootstrap and Flatpickr, stored locally)
+├── database/                 # schema.sql, sample_data.sql, init_db.py, data_dictionary.md
+├── tests/                    # automatic tests (database + whole application)
+├── tools/                    # make_offline.py (switches the pages to the local libraries)
+├── instance/                 # the SQLite database and uploaded photos (never committed)
+└── docs/                     # architecture diagram, report, presentation
 ```
 
 ## How to run the project
@@ -87,14 +93,11 @@ Then open http://127.0.0.1:5000 in your browser.
 | `dr_weber` | `WeberDemo#2026!` |
 | `dr_okafor` | `OkaforDemo#2026!` |
 
-**Emails:** by default the confirmation and password-reset emails are printed in the terminal
-window where the server runs (copy the link into the browser). To send real emails, set the
-environment variables `MAIL_USER` (Gmail address) and `MAIL_PASS` (a Gmail app password) before
-starting the server.
+**Emails:** by default the confirmation and password-reset emails are printed in the terminal window where the server runs (copy the link into the browser). To send real emails, set the environment variables `MAIL_USER` (Gmail address) and `MAIL_PASS` (a Gmail app password) before starting the server, for example `set MAIL_USER=...` and `set MAIL_PASS=...` in the same terminal window. If port 465 is blocked on your network, also set `MAIL_PORT=587`. If sending fails, the email text with the link is printed in the terminal, so a doctor can still be confirmed. Never put the app password in a file or on GitHub.
 
 **Reset the database** to its starting state: `python database/init_db.py --sample --reset`
 
-**Run the tests:** `python -m pytest -q tests` (or `python -m unittest discover -s tests -t .`)
+**Run the tests** (the last line should say OK): `python -m unittest discover -s tests -t .`
 
 ## Team rules (Git workflow)
 1. Never work directly on `main`.
