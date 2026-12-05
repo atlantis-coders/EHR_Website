@@ -34,7 +34,7 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 |---|---|---|---|
 | 1 | Project Manager & System Architecture | Planning, task division, technology decisions, architecture diagram, integration | Francis |
 | 2 | Frontend / UI Developer | HTML, CSS, Bootstrap pages, navigation, dashboard | Rita |
-| 3 | Authentication Developer | Registration, login, password checks, email confirmation, forgot password, logout, access protection | Jubair |
+| 3 | Authentication Developer | Registration, strong password suggestion, registration with email confirmation, login with username & password check, logout, forget password with email | Jubair |
 | 4 | Database Developer | Database design, tables, relationships, queries, connection to the app | Jesse |
 | 5 | EHR / CRUD Developer | Create, read, update, delete patient records; doctor sees only own patients | Josephine |
 | 6 | Medical Data & Forms Developer | Clinical sections, form inputs, datepicker, image upload/display, validation | Ruben |
@@ -49,7 +49,7 @@ EHR_Website/
 │   ├── __init__.py        # application factory, security headers, error pages
 │   ├── config.py          # settings (database path, email, uploads)
 │   ├── db.py              # database connection and transactions (Database developer)
-│   ├── auth.py            # registration, email confirmation, login, password reset
+│   ├── auth.py            # registration, strong pass suggestion, registration with email confirmation, login with username & pass check, logout, pass forget with email
 │   ├── patients.py        # patient EHR create / read / update / delete + photo upload
 │   ├── main.py            # home, EHR information, about, dashboard
 │   ├── security.py        # CSRF protection, password rules, login guard
