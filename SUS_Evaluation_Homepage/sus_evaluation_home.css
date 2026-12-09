@@ -1,0 +1,151 @@
+
+/* =====================================
+   SUS USABILITY EVALUATION SECTION
+===================================== */
+
+.evaluation-section {
+    background-color: #eaf3ff;
+    padding: 80px 20px;
+}
+
+/* Section heading */
+
+.evaluation-section h2 {
+    color: #0d47a1;
+    font-size: 34px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+/* Introduction */
+
+.evaluation-intro {
+    max-width: 750px;
+    margin: 0 auto 40px;
+    color: #536273;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+/* Results layout */
+
+.evaluation-results {
+    max-width: 950px;
+    margin: 0 auto 45px;
+    text-align: center;
+}
+
+/* Individual result cards */
+
+.result-card {
+    background-color: white;
+    padding: 30px 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e3ecf7;
+    height: 100%;
+    transition: transform 0.25s ease,
+                box-shadow 0.25s ease;
+}
+
+.result-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+/* Score and numbers */
+
+.result-card h3 {
+    color: #0d47a1;
+    font-size: 38px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+/* Card descriptions */
+
+.result-card p {
+    color: #333;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.result-card span {
+    color: #6c757d;
+    font-size: 13px;
+}
+
+/* Evaluation interpretation card */
+
+.evaluation-interpretation {
+    max-width: 750px;
+    margin: 0 auto;
+    background-color: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+}
+
+.evaluation-interpretation h3 {
+    color: #0d47a1;
+    font-size: 23px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.evaluation-interpretation p {
+    color: #536273;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* Reference link */
+
+.evaluation-reference {
+    margin-top: 20px;
+    font-size: 13px !important;
+    color: #6c757d !important;
+}
+
+.evaluation-reference a {
+    color: #0d6efd;
+    text-decoration: none;
+}
+
+.evaluation-reference a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+
+    .evaluation-section {
+        padding: 55px 15px;
+    }
+
+    .evaluation-section h2 {
+        font-size: 28px;
+    }
+
+    .evaluation-intro {
+        font-size: 15px;
+    }
+
+    .result-card {
+        padding: 25px 15px;
+    }
+
+    .result-card h3 {
+        font-size: 32px;
+    }
+
+    .evaluation-interpretation {
+        padding: 25px 20px;
+    }
+
+    .evaluation-interpretation h3 {
+        font-size: 21px;
+    }
+}
