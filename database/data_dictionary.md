@@ -1,678 +1,266 @@
-This document is the column-level reference for the ehr.db design. It extends the existing doctors table written by the group and adds the tables the lecturer's EHR requirements need. Nothing here has been committed to the repository yet: database/schema.sql is created in Phase 4.
-1. Conventions used throughout
-Topic
-Rule
-Reason
-Primary keys
-INTEGER PRIMARY KEY AUTOINCREMENT, named <thing>_id
-SQLite generates it. AUTOINCREMENT stops an id being reused after a row is removed, which matters for medical records.
-Dates
-TEXT in ISO form YYYY-MM-DD, enforced with CHECK (date(col) IS col)
-SQLite has no date type. The CHECK rejects impossible dates such as 1990-02-30 and wrong formats such as 15/01/1981.
-Timestamps
-TEXT as YYYY-MM-DD HH:MM:SS in UTC, default CURRENT_TIMESTAMP
-One format everywhere, so text comparison sorts correctly.
-Booleans
-INTEGER 0 or 1 with CHECK (col IN (0,1))
-SQLite has no boolean type.
-Case-insensitive uniqueness
-COLLATE NOCASE on username, email, patient_code
-Otherwise DrSmith and drsmith would be different accounts.
-Audit columns
-Every table has created_at. Tables whose rows can be edited also have updated_at.
-updated_at is set by the UPDATE statements in the application.
-Measurement units
-Part of the column name (weight_kg)
-Avoids ambiguity about kg or lb.
-Foreign keys
-Declared with REFERENCES. Enforcement needs PRAGMA foreign_keys = ON on every connection.
-SQLite ignores foreign keys by default.
-2. Tables at a glance
-Table
-Purpose
-Belongs to
-doctors
-Registered doctor accounts
-none (top level)
-auth_tokens
-Email-verification and password-reset tokens
-doctor
-patients
-Patient demographics and archive status
-doctor
-encounters
-Examination visits with date and clinical notes
-patient
-medical_history
-Conditions and diagnoses
-patient
-medications
-Prescribed or taken medications
-patient
-allergies
-Allergy categories and details
-patient
-vital_signs
-Measurements over time
-patient
-immunizations
-Vaccinations
-patient
-lab_results
-Laboratory tests and results
-patient
-Radiology images and billing are deliberately excluded. If implemented later they get their own tables (radiology_images, billing tables) and are not added to patients.
-3. Column definitions
-3.1 doctors
-Column
-Type
-Constraints
-Purpose
-doctor_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id. The only thing stored in the Flask session.
-full_name
-TEXT
-NOT NULL
-Single full-name field, matching the registration form.
-username
-TEXT
-NOT NULL, UNIQUE, NOCASE
-Login name.
-email
-TEXT
-NOT NULL, UNIQUE, NOCASE
-Alternative login, verification and reset emails.
-medical_registration_number
-TEXT
-NOT NULL, UNIQUE
-Professional registration number collected by the form.
-password_hash
-TEXT
-NOT NULL
-Werkzeug scrypt hash. The password itself is never stored.
-email_verified
-INTEGER
-NOT NULL, DEFAULT 0, CHECK 0 or 1
-Becomes 1 when the emailed link is used. Replaces the old is_confirmed.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Registration time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.2 auth_tokens
-Column
-Type
-Constraints
-Purpose
-token_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-doctor_id
-INTEGER
-NOT NULL, FK to doctors, ON DELETE CASCADE
-Token owner.
-token_type
-TEXT
-NOT NULL, CHECK in ('email_verification', 'password_reset')
-What the token may be used for.
-token_hash
-TEXT
-NOT NULL, UNIQUE
-SHA-256 hex digest of the emailed token. The raw token is never stored, so a leaked database cannot be used to confirm or reset accounts.
-expires_at
-TEXT
-NOT NULL
-UTC expiry. Proposed: 24 hours for verification, 1 hour for reset (the existing reset lifetime).
-used_at
-TEXT
-NULL
-Set when the token is consumed. A non-NULL value means it cannot be used again.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-3.3 patients
-Column
-Type
-Constraints
-Purpose
-patient_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id. Used in all relationships and API URLs.
-doctor_id
-INTEGER
-NOT NULL, FK to doctors, ON DELETE RESTRICT
-Owning doctor. Always taken from the session, never from the request.
-patient_code
-TEXT
-NOT NULL, NOCASE
-The identifier the doctor types (for example MR005). TEXT because codes contain letters and leading zeros.
-full_name
-TEXT
-NOT NULL
-Patient's full name.
-date_of_birth
-TEXT
-NOT NULL, date CHECK
-Age is calculated from this and never stored.
-gender
-TEXT
-NOT NULL, CHECK in ('Male', 'Female', 'Other')
-Radio input value.
-blood_group
-TEXT
-NULL, CHECK in the nine form options
-Empty selection is stored as NULL.
-phone
-TEXT
-NOT NULL
-TEXT so a leading 0 is kept.
-email
-TEXT
-NULL
-Optional on the form.
-address
-TEXT
-NULL
-Home address textarea.
-photo_filename
-TEXT
-NULL
-Random server-generated filename of the patient photograph. The file lives in protected storage.
-no_known_allergies
-INTEGER
-NOT NULL, DEFAULT 0, CHECK 0 or 1
-1 means allergies were assessed and none exist. This is different from nothing recorded yet.
-is_archived
-INTEGER
-NOT NULL, DEFAULT 0, CHECK 0 or 1
-Soft-delete flag.
-archived_at
-TEXT
-NULL
-UTC time of archiving.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Registration time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-Table-level constraints: UNIQUE (doctor_id, patient_code) and CHECK ((is_archived = 0 AND archived_at IS NULL) OR (is_archived = 1 AND archived_at IS NOT NULL)).
-3.4 encounters
-Column
-Type
-Constraints
-Purpose
-encounter_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient seen.
-exam_date
-TEXT
-NOT NULL, date CHECK
-Examination date. Planned home of the native date input.
-reason_for_visit
-TEXT
-NULL
-Short reason.
-clinical_notes
-TEXT
-NULL
-Clinical notes textarea.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.5 medical_history
-Column
-Type
-Constraints
-Purpose
-history_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-condition_name
-TEXT
-NOT NULL
-Condition or diagnosis. The form's free-text history is saved as one row named 'General medical history'.
-diagnosis_date
-TEXT
-NULL, date CHECK
-When diagnosed.
-description
-TEXT
-NULL
-Description. Receives the Medical History textarea.
-clinical_notes
-TEXT
-NULL
-Additional clinical notes.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.6 medications
-Column
-Type
-Constraints
-Purpose
-medication_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-medication_name
-TEXT
-NOT NULL
-Drug name.
-dosage
-TEXT
-NULL
-For example 500 mg.
-frequency
-TEXT
-NULL
-For example twice daily.
-start_date
-TEXT
-NULL, date CHECK
-Start.
-end_date
-TEXT
-NULL, date CHECK
-End. A table CHECK requires end_date on or after start_date.
-notes
-TEXT
-NULL
-Notes.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.7 allergies
-Column
-Type
-Constraints
-Purpose
-allergy_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-category
-TEXT
-NOT NULL, CHECK in ('Drug', 'Food', 'Other')
-The checkbox the form collects. One row per ticked box.
-allergen
-TEXT
-NULL
-Specific substance. Nullable because the current form only collects the category.
-reaction
-TEXT
-NULL
-Reaction.
-severity
-TEXT
-NULL, CHECK in ('Mild', 'Moderate', 'Severe')
-Severity.
-notes
-TEXT
-NULL
-Notes.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.8 vital_signs
-Column
-Type
-Constraints
-Purpose
-vital_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-recorded_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-When measured. Many rows per patient give a history over time.
-weight_kg
-REAL
-NULL, CHECK plausible range
-Weight.
-height_cm
-REAL
-NULL, CHECK plausible range
-Height.
-temperature_c
-REAL
-NULL, CHECK plausible range
-Body temperature.
-bp_systolic
-INTEGER
-NULL, CHECK plausible range
-Systolic pressure.
-bp_diastolic
-INTEGER
-NULL, CHECK plausible range
-Diastolic pressure.
-pulse_bpm
-INTEGER
-NULL, CHECK plausible range
-Pulse.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-Table-level constraints proposed: systolic greater than diastolic when both are present, and at least one measurement present.
-3.9 immunizations
-Column
-Type
-Constraints
-Purpose
-immunization_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-vaccine_name
-TEXT
-NOT NULL
-Vaccine.
-dose_number
-INTEGER
-NULL, CHECK at least 1
-Dose in a series.
-date_given
-TEXT
-NOT NULL, date CHECK
-Date administered.
-next_due_date
-TEXT
-NULL, date CHECK
-Booster or next dose.
-notes
-TEXT
-NULL
-Notes.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-3.10 lab_results
-Column
-Type
-Constraints
-Purpose
-lab_id
-INTEGER
-PK, AUTOINCREMENT
-Internal id.
-patient_id
-INTEGER
-NOT NULL, FK to patients, ON DELETE RESTRICT
-Patient.
-test_name
-TEXT
-NOT NULL
-Test performed.
-result_value
-TEXT
-NOT NULL
-TEXT because results can be numeric or descriptive (5.4 or Positive).
-unit
-TEXT
-NULL
-Unit of the result.
-reference_range
-TEXT
-NULL
-Normal range.
-test_date
-TEXT
-NOT NULL, date CHECK
-Date of the test.
-notes
-TEXT
-NULL
-Notes.
-created_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Creation time.
-updated_at
-TEXT
-NOT NULL, DEFAULT CURRENT_TIMESTAMP
-Last change.
-4. Relationships
-Every relationship is one-to-many. There is no many-to-many relationship, because each patient belongs to exactly one doctor.
-Parent
-Child
-Foreign key
-Cardinality
-ON DELETE
-Reason
-doctors
-patients
-patients.doctor_id
-one to zero-or-many
-RESTRICT
-A doctor who still has patients cannot be removed. This column is the ownership rule.
-doctors
-auth_tokens
-auth_tokens.doctor_id
-one to zero-or-many
-CASCADE
-Tokens are disposable and have no clinical value.
-patients
-encounters
-encounters.patient_id
-one to zero-or-many
-RESTRICT
-Patients are archived, never deleted. RESTRICT blocks an accidental hard delete.
-patients
-medical_history
-medical_history.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-patients
-medications
-medications.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-patients
-allergies
-allergies.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-patients
-vital_signs
-vital_signs.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-patients
-immunizations
-immunizations.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-patients
-lab_results
-lab_results.patient_id
-one to zero-or-many
-RESTRICT
-Same.
-Child tables carry no doctor_id. Ownership is checked by joining to patients and filtering on the session doctor, so there is one source of truth for who owns a patient.
-5. Indexes
-Index
-Purpose
-UNIQUE (doctor_id, patient_code) on patients
-Enforces per-doctor patient codes. Its index also serves "all patients of doctor X" lookups (confirmed with EXPLAIN QUERY PLAN).
-patient_id on every child table
-SQLite does not index foreign-key columns automatically. Needed for fast per-patient lookups and ownership joins.
-(patient_id, exam_date) on encounters, (patient_id, recorded_at) on vital_signs
-Chronological listings.
-UNIQUE (token_hash) and (doctor_id, token_type) on auth_tokens
-Token lookup and clearing old tokens.
-6. Existing form fields mapped to columns
-Form
-HTML id
-API parameter
-Column
-Register
-fullName
-full_name
-doctors.full_name
-Register
-email
-email
-doctors.email
-Register
-newUsername
-username
-doctors.username
-Register
-registrationNumber
-medical_registration_number
-doctors.medical_registration_number
-Register
-newPassword
-password
-doctors.password_hash (hashed)
-Register
-confirmPassword, terms
-password_confirm, terms
-validation only
-Login
-username, password, rememberMe
-username, password, remember_me
-lookup, and session lifetime
-Add patient
-patientId
-patient_code
-patients.patient_code
-Add patient
-fullName
-full_name
-patients.full_name
-Add patient
-dob
-date_of_birth
-patients.date_of_birth
-Add patient
-gender
-gender
-patients.gender
-Add patient
-phone, email, address
-phone, email, address
-patients.phone, .email, .address
-Add patient
-bloodGroup
-blood_group
-patients.blood_group
-Add patient
-allergies (4 checkboxes)
-allergies (list)
-one allergies.category row per ticked category, or patients.no_known_allergies = 1
-Add patient
-medicalHistory
-medical_history
-medical_history.description
-Add patient
-patientPhoto
-patient_photo (file)
-patients.photo_filename
-The backend must reject 'No Known Allergies' ticked together with any other allergy box.
-7. Lecturer's mandatory form elements
-Requirement
-Satisfied by
-Column
-3 or more ordinary inputs
-Patient code, full name, phone
-patients.patient_code, .full_name, .phone
-One checkbox (patient-related)
-Allergy categories
-allergies.category, patients.no_known_allergies
-One radio input
-Gender
-patients.gender
-JavaScript datepicker
-Date of birth, flatpickr (already built)
-patients.date_of_birth
-Native date input
-Examination date, new field the frontend developer must add
-encounters.exam_date
-One textarea
-Medical history (existing), clinical notes (new)
-medical_history.description, encounters.clinical_notes
-Image upload and display
-Patient photograph
-patients.photo_filename
-The Remember Me and Terms checkboxes do not count toward the checkbox requirement.
-8. Assumptions and open items
-1.  Single full name. full_name is used instead of first_name and last_name because the existing forms and Flask code use one name field. Reversible if the group prefers two fields (both forms would need changing).
-2.  Doctors table rebuilt. id becomes doctor_id, is_confirmed becomes email_verified, and the token columns move to auth_tokens. Each member's local ehr.db contains only test accounts and should be deleted and re-created from schema.sql.
-3.  Column names differ slightly from the directive where units or splitting add clarity: weight_kg, height_cm, temperature_c, pulse_bpm, and blood pressure as two columns.
-4.  Plausible-range CHECK values on vital signs and the verification-token lifetime are proposals to confirm in Phase 4.
-5.  Native date input needs an Add Visit form (examination date and clinical notes) to exist on the frontend. This needs agreeing with the frontend developer.
-6.  Verification status. A scratch SQLite 3.45.1 prototype of doctors, patients and medications confirmed case-insensitive uniqueness, per-doctor patient codes, date CHECKs, RESTRICT behaviour, soft deletion and the ownership query. The remaining tables are verified in Phase 4.
+# Data Dictionary
+
+MediRecord EHR database (SQLite). Maintained by the Database Developer (Role 4).
+
+**Status:** matches `database/schema.sql` on `main` at commit `bf3d57c` (2 December 2026). The test `tests/test_data_dictionary.py` fails if this file and the schema ever disagree. An earlier draft of this file described a different design from the one that was built, so it was replaced; see the change log at the end.
+
+## 1. Conventions used throughout
+
+| Topic | Rule | Reason |
+|---|---|---|
+| Primary keys | `INTEGER PRIMARY KEY AUTOINCREMENT`, named `<thing>_id` | SQLite generates the value. AUTOINCREMENT stops an ID being reused after a row is removed, which matters for medical records. |
+| Dates | Text `YYYY-MM-DD`, checked with `CHECK (date(col) IS col)` | SQLite has no date type. The check rejects impossible dates (2026-02-30) and wrong formats (15/01/1981). |
+| Timestamps | Text `YYYY-MM-DDTHH:MM:SSZ` in UTC, default `strftime('%Y-%m-%dT%H:%M:%SZ','now')` | One format everywhere, so text comparison sorts correctly. |
+| Yes/no flags | `INTEGER` 0 or 1 with `CHECK (col IN (0,1))` | SQLite has no boolean type. |
+| Case-insensitive text | `COLLATE NOCASE` on `username`, `email`, `patient_code` | Otherwise `DrSmith` and `drsmith` would be different accounts. |
+| Units in names | `weight_kg`, `height_cm`, `temperature_c`, `pulse_bpm` | Removes any doubt about kg or lb. |
+| Optional columns | May be NULL (shown as Required = No) | NULL means the value is unknown or not applicable. |
+| Foreign keys | Declared with `REFERENCES`; enforced only when `PRAGMA foreign_keys = ON` | SQLite ignores foreign keys by default, so `backend/db.py` switches it on for every connection. |
+| Deletion | Clinical tables use `ON DELETE RESTRICT` | The database refuses to physically delete a patient who has records. The application archives instead. |
+
+## 2. Tables at a glance
+
+| # | Table | Purpose | Belongs to | Columns |
+|---|---|---|---|---|
+| 1 | `doctors` | Registered doctors and their login data. | none (top level) | 10 |
+| 2 | `auth_tokens` | One-time links for email confirmation and password reset. | `doctors` | 7 |
+| 3 | `patients` | One row per patient. Each patient belongs to exactly one doctor. | `doctors` | 16 |
+| 4 | `encounters` | Clinical visits and their dates. | `patients` | 7 |
+| 5 | `medical_history` | Conditions and diagnoses. | `patients` | 8 |
+| 6 | `medications` | Medications with start and end dates. | `patients` | 10 |
+| 7 | `allergies` | Allergies and reactions. | `patients` | 9 |
+| 8 | `vital_signs` | Repeated measurements over time. | `patients` | 10 |
+| 9 | `immunizations` | Vaccination records. | `patients` | 10 |
+| 10 | `lab_results` | Laboratory test results. | `patients` | 10 |
+
+## 3. Relationships
+
+Every relationship is **one-to-many**: one row in the parent table can have many rows in the child table, and each child row belongs to exactly one parent. There are no many-to-many relationships, so no linking tables are needed.
+
+| Parent | Child | Foreign key | Meaning | On delete |
+|---|---|---|---|---|
+| `doctors` | `auth_tokens` | `auth_tokens.doctor_id` to `doctors.doctor_id` | one doctor receives many tokens over time | `CASCADE` |
+| `doctors` | `patients` | `patients.doctor_id` to `doctors.doctor_id` | one doctor has many patients | `RESTRICT` |
+| `patients` | `encounters` | `encounters.patient_id` to `patients.patient_id` | one patient has many encounters records | `RESTRICT` |
+| `patients` | `medical_history` | `medical_history.patient_id` to `patients.patient_id` | one patient has many medical history records | `RESTRICT` |
+| `patients` | `medications` | `medications.patient_id` to `patients.patient_id` | one patient has many medications records | `RESTRICT` |
+| `patients` | `allergies` | `allergies.patient_id` to `patients.patient_id` | one patient has many allergies records | `RESTRICT` |
+| `patients` | `vital_signs` | `vital_signs.patient_id` to `patients.patient_id` | one patient has many vital signs records | `RESTRICT` |
+| `patients` | `immunizations` | `immunizations.patient_id` to `patients.patient_id` | one patient has many immunizations records | `RESTRICT` |
+| `patients` | `lab_results` | `lab_results.patient_id` to `patients.patient_id` | one patient has many lab results records | `RESTRICT` |
+
+Only `patients` carries `doctor_id`. Every clinical table points to `patients`, so ownership is always checked the same way: join through `patients.doctor_id`.
+
+## 4. Column reference
+
+### 1. doctors
+
+Registered doctors and their login data.
+
+**Used by the application:** `auth.py`: INSERT at registration, SELECT at login, UPDATE when the email is confirmed or the password reset.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `doctor_id` | INTEGER | PK | Yes | Internal ID generated by SQLite and never reused. This is the only value kept in the login session. |
+| `first_name` | TEXT |  | Yes | Given name. Cannot be blank. |
+| `last_name` | TEXT |  | Yes | Family name. Cannot be blank. |
+| `username` | TEXT | UK | Yes | Login name. Unique and case-insensitive: `Alice` and `alice` are the same account. |
+| `email` | TEXT | UK | Yes | Used for confirmation and password-reset emails. Unique and case-insensitive. A CHECK requires lowercase, so the application lowercases it before saving. |
+| `medical_registration_number` | TEXT | UK | Yes | The doctor's professional registration number, collected on the registration form. Unique. |
+| `password_hash` | TEXT |  | Yes | Werkzeug hash of the password. The password itself is never stored. |
+| `email_verified` | INTEGER |  | Yes | 0 = not confirmed, 1 = confirmed (CHECK allows only 0 or 1). Login is refused while it is 0. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+### 2. auth_tokens
+
+One-time links for email confirmation and password reset.
+
+**Used by the application:** `auth.py`: INSERT when a link is created, SELECT by hash when it is opened, UPDATE `used_at`.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `token_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `doctor_id` | INTEGER | FK to doctors.doctor_id | Yes | The doctor the token was issued to. `ON DELETE CASCADE`: tokens are temporary security data, not medical records, so they disappear with their doctor. |
+| `token_hash` | TEXT | UK | Yes | SHA-256 of the random token. The raw token exists only inside the emailed link, so a leaked database cannot be used to take over accounts. Unique. |
+| `purpose` | TEXT |  | Yes | `email_verification` or `password_reset` (CHECK). |
+| `expires_at` | TEXT |  | Yes | UTC timestamp after which the link no longer works (verification 24 h, reset 1 h). |
+| `used_at` | TEXT |  | No | UTC timestamp when the link was used or replaced; NULL while the token is still usable. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+
+### 3. patients
+
+One row per patient. Each patient belongs to exactly one doctor.
+
+**Used by the application:** `patients.py`: full create, read, update and archive. `main.py`: dashboard counts. `clinical.py`: ownership check.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `patient_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. Used in URLs and in every foreign key; it never changes. |
+| `doctor_id` | INTEGER | FK to doctors.doctor_id, UK with patient_code | Yes | The doctor who owns this patient. Always taken from the login session, never from a form. `ON DELETE RESTRICT`: a doctor who has patients cannot be deleted. |
+| `patient_code` | TEXT | UK with doctor_id | Yes | The ID the doctor types in (for example `MR001`). Text, 1 to 30 characters, no leading or trailing spaces, case-insensitive. Unique per doctor (see table rules). |
+| `first_name` | TEXT |  | Yes | Cannot be blank. The form has one Full Name box and the application splits it at the last space. |
+| `last_name` | TEXT |  | Yes | Cannot be blank. Patients are listed in order of this column. |
+| `date_of_birth` | TEXT |  | Yes | `YYYY-MM-DD`. A CHECK rejects impossible dates (2026-02-30) and wrong formats (15/01/1981). Age is calculated from it and never stored. |
+| `gender` | TEXT |  | Yes | `Male`, `Female` or `Other` (CHECK). Radio buttons on the form. |
+| `blood_group` | TEXT |  | No | `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` or `Unknown` (CHECK). NULL when no choice was made. |
+| `phone` | TEXT |  | Yes | Text, so leading zeros are kept. Cannot be blank. |
+| `email` | TEXT |  | No | Optional. |
+| `address` | TEXT |  | No | Optional. Textarea on the form. |
+| `photo_filename` | TEXT |  | No | Random file name of the patient photograph, which is stored in `instance/uploads/`. NULL means no photo. The image itself is not in the database. |
+| `is_archived` | INTEGER |  | Yes | 0 = active, 1 = archived (what the Delete button does). CHECK allows only 0 or 1. |
+| `archived_at` | TEXT |  | No | UTC timestamp of archiving; NULL while the patient is active. See table rules. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+**Table rules**
+
+- `UNIQUE (doctor_id, patient_code)`: a code is unique within one doctor's patients, so two doctors may both use `MR001`. An archived patient keeps its code reserved.
+- `CHECK` that `is_archived` and `archived_at` agree: active means `archived_at` is NULL, archived means it holds a timestamp.
+
+### 4. encounters
+
+Clinical visits and their dates.
+
+**Used by the application:** Read only (patient page, dashboard count). **No form writes to it yet**; it holds sample data only.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `encounter_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient who was seen. `ON DELETE RESTRICT`. |
+| `exam_date` | TEXT |  | Yes | Date of the visit, `YYYY-MM-DD` (CHECK). |
+| `reason_for_visit` | TEXT |  | No | Optional. |
+| `clinical_notes` | TEXT |  | No | Optional free text. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+### 5. medical_history
+
+Conditions and diagnoses.
+
+**Used by the application:** `patients.py`: one summary row from the textarea (insert, update, delete); read on the patient page. `main.py`: dashboard count.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `history_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient this entry belongs to. `ON DELETE RESTRICT`. |
+| `condition_name` | TEXT |  | Yes | Cannot be blank. The add and edit patient form saves its Medical History box as one row named `Medical history (summary)`. |
+| `diagnosis_date` | TEXT |  | No | Optional, `YYYY-MM-DD` (CHECK). |
+| `description` | TEXT |  | No | Optional. Receives the text of the Medical History box. |
+| `clinical_notes` | TEXT |  | No | Optional. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+### 6. medications
+
+Medications with start and end dates.
+
+**Used by the application:** `clinical.py`: INSERT. `patients.py`: read on the patient page.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `medication_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient who takes the medication. `ON DELETE RESTRICT`. |
+| `medication_name` | TEXT |  | Yes | Cannot be blank. |
+| `dosage` | TEXT |  | No | Optional, for example `500 mg`. |
+| `frequency` | TEXT |  | No | Optional, for example `Twice daily`. |
+| `start_date` | TEXT |  | No | Optional, `YYYY-MM-DD` (CHECK). |
+| `end_date` | TEXT |  | No | Optional, `YYYY-MM-DD` (CHECK). NULL means the medication is ongoing. |
+| `notes` | TEXT |  | No | Optional. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+**Table rules**
+
+- `CHECK`: when both dates are given, `end_date` cannot be before `start_date`.
+
+### 7. allergies
+
+Allergies and reactions.
+
+**Used by the application:** `patients.py`: INSERT and DELETE of category rows from the checkboxes; read on the patient page.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `allergy_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient who has the allergy. `ON DELETE RESTRICT`. |
+| `category` | TEXT |  | Yes | `Drug Allergy`, `Food Allergy`, `Other Allergy` or `No Known Allergies` (CHECK). Receives the allergy checkboxes on the patient form. |
+| `allergen` | TEXT |  | Yes | The specific substance. Defaults to `Not specified` until it is recorded. |
+| `reaction` | TEXT |  | No | Optional, for example `Skin rash`. |
+| `severity` | TEXT |  | No | `Mild`, `Moderate` or `Severe` (CHECK); NULL if not recorded. |
+| `notes` | TEXT |  | No | Optional. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+**Table rules**
+
+- The rule that `No Known Allergies` cannot be combined with another category involves several rows, so a CHECK cannot express it. It is enforced in `patients.py`.
+
+### 8. vital_signs
+
+Repeated measurements over time.
+
+**Used by the application:** `clinical.py`: INSERT. `patients.py`: read on the patient page.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `vital_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient who was measured. `ON DELETE RESTRICT`. |
+| `recorded_at` | TEXT |  | Yes | UTC timestamp of the measurement, `YYYY-MM-DDTHH:MM:SSZ` (CHECK). Many rows per patient give a history over time. |
+| `weight_kg` | REAL |  | No | Greater than 0 and at most 500 (CHECK). |
+| `height_cm` | REAL |  | No | Greater than 0 and at most 272 (CHECK). |
+| `temperature_c` | REAL |  | No | Between 25 and 45 (CHECK). |
+| `systolic_bp` | INTEGER |  | No | Blood pressure, upper value in mmHg. Between 40 and 300 (CHECK). |
+| `diastolic_bp` | INTEGER |  | No | Blood pressure, lower value in mmHg. Between 20 and 200 (CHECK). |
+| `pulse_bpm` | INTEGER |  | No | Beats per minute, between 20 and 300 (CHECK). |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+
+**Table rules**
+
+- `CHECK`: at least one measurement (weight, height, temperature, systolic pressure or pulse) must be present.
+- `CHECK`: systolic and diastolic pressure are both present or both NULL.
+- The numeric limits are plausibility limits that catch typing errors. They are not clinical thresholds.
+
+### 9. immunizations
+
+Vaccination records.
+
+**Used by the application:** Read only (patient page). **No form writes to it yet**; it holds sample data only.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `immunization_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The vaccinated patient. `ON DELETE RESTRICT`. |
+| `vaccine_name` | TEXT |  | Yes | Cannot be blank. |
+| `dose_number` | INTEGER |  | No | Optional; 1 or higher (CHECK). |
+| `date_administered` | TEXT |  | Yes | `YYYY-MM-DD` (CHECK). |
+| `next_due_date` | TEXT |  | No | Optional, `YYYY-MM-DD` (CHECK). |
+| `lot_number` | TEXT |  | No | Optional. |
+| `notes` | TEXT |  | No | Optional. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+### 10. lab_results
+
+Laboratory test results.
+
+**Used by the application:** Read only (patient page). **No form writes to it yet**; it holds sample data only.
+
+| Column | Type | Key | Required | Rules and purpose |
+|---|---|---|---|---|
+| `lab_id` | INTEGER | PK | Yes | Internal ID generated by SQLite. |
+| `patient_id` | INTEGER | FK to patients.patient_id | Yes | The patient who was tested. `ON DELETE RESTRICT`. |
+| `test_name` | TEXT |  | Yes | Cannot be blank. |
+| `result_value` | TEXT |  | Yes | Text, because a result can be a number or a description. Cannot be blank. |
+| `unit` | TEXT |  | No | Optional, for example `mmol/L`. A value cannot be interpreted without its unit. |
+| `reference_range` | TEXT |  | No | Optional, for example `3.9 - 5.5`. |
+| `test_date` | TEXT |  | Yes | `YYYY-MM-DD` (CHECK). |
+| `notes` | TEXT |  | No | Optional. |
+| `created_at` | TEXT |  | Yes | UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`, filled in automatically when the row is created. |
+| `updated_at` | TEXT |  | Yes | UTC timestamp; the application sets it in every UPDATE statement. |
+
+## 5. Change log
+
+| Date | Change |
+|---|---|
+| 2 Dec 2026 | Rewritten from `schema.sql` (main `bf3d57c`) and an automatic consistency test added. |
