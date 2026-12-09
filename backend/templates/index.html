@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sus_evaluation_home.css') }}">
+{% endblock %}
 {% block content %}
     <!-- Hero Section -->
     <section class="hero-section text-center">
@@ -47,7 +50,63 @@
                     <h4>Secure Access</h4>
                     <p>Provide doctors with protected access to records.</p>
                 </div>
-            </div>
+                        </div>
         </div>
+    </section>
+
+<section id="usability-evaluation" class="evaluation-section">
+    <div class="container">
+
+        <h2>Usability Evaluation</h2>
+
+        <p class="evaluation-intro">
+            The usability of our Electronic Health Record (EHR)
+            application was evaluated using the System Usability
+            Scale (SUS), a standardised 10-question questionnaire.
+            The evaluation aimed to assess ease of use. Five participants is a small sample, so the results are indicative.
+        </p>
+
+        <div class="evaluation-results">
+
+            <div class="result-card">
+                <h3>88.5</h3>
+                <p>Mean SUS Score</p>
+                <span>Out of 100</span>
+            </div>
+
+            <div class="result-card">
+                <h3>5</h3>
+                <p>Participants</p>
+                <span>Completed the survey</span>
+            </div>
+
+            <div class="result-card">
+                <h3>68</h3>
+                <p>Average SUS Benchmark</p>
+                <span>MeasuringU</span>
+            </div>
+
+        </div>
+
+        <div class="evaluation-interpretation">
+            <h3>Evaluation Results</h3>
+
+            <p>
+                The EHR application achieved a mean SUS score of
+                <strong>88.5</strong>, exceeding the average benchmark
+                of 68. This indicates above-average perceived usability
+                among the five participants.
+            </p>
+
+                       <p class="evaluation-reference">
+                Reference: Sauro, J. (2011). Measuring Usability with the
+                System Usability Scale (SUS). MeasuringU (measuringu.com/sus).
+            </p>
+        </div>
+
+    </div>
+
+
+
     </section>
 {% endblock %}
