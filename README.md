@@ -39,7 +39,7 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 | 3 | Authentication Developer | Registration, strong password suggestion, registration with email confirmation, login with username & password check, logout, forget password with email | Jubair Hossen Raju |
 | 4 | Database Developer | Database design, tables, relationships, queries, connection to the app | Jesse Ssozi |
 | 5 | EHR / CRUD Developer | Create, read, update, delete patient records; doctor sees only own patients | Josephine Namazzi |
-| 6 | Medical Data & Forms Developer | Clinical sections, form inputs, datepicker, image upload/display, validation | Ruben Pena |
+| 6 | Medical Data & Forms Developer | Clinical sections, form inputs, datepicker, image upload/display, validation | Ruben Pena Perez |
 | 7 | Testing, SUS & Documentation | EHR testing, SUS survey and score evaluation, screenshot documentation, report preparation, and HTML/CSS development for the documentation website and EHR homepage and presentation support | Senam Dayie |
 
 ## Folder structure
