@@ -32,17 +32,76 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 ![Architecture](docs/architecture-diagram.png)
 
 ## Team and roles
-Team and roles
-Every contribution below can be checked on GitHub: click a commit link, or see
-docs/CONTRIBUTIONS.md for the complete list.
-#	Member	Role	What this person did	Where to find it
-1	Francis Ntim	Project Manager, System Architect & Integrator	Planned and coordinated the project, proposed the technology stack, drew the architecture diagram, and wrote the project structure, README and Git workflow. Integrated the separate modules of the team into one running Flask application: converted the frontend pages into templates with a shared layout, adapted the authentication prototype to the shared database, and added the security helpers (CSRF protection, password rules), the email module and extra pages. Reviewed and merged the branches of Jesse and Rubén, added the medication and vital-signs forms, the offline libraries and the integration tests. The integration code was developed with AI assistance, as permitted by Prof. Ge.	Commits `d9f1d4f` (set-up), `2619a1d` (integration, 31 files), `8c2c8b9` and `b89ff4b` (merges), `bf3d57c`, `25cab14`, `9275d94`; `app.py`, `backend/__init__.py`, `auth.py`, `main.py`, `security.py`, `mailer.py`, `clinical.py`, `docs/architecture-diagram.png`, `tools/`, `tests/test_app_flow.py`
-2	Rita Aniwaa Owusu	Frontend / UI Developer	Designed and built the pages in HTML, CSS and Bootstrap: home, login, registration, dashboard, patient list, add / edit / view patient, with the stylesheet, JavaScript and images. Her design is the basis of the templates of the integrated application.	Commit `b9994f9`; `index.html`, `login.html`, `register.html`, `dashboard.html`, `patients.html`, `add-patient.html`, `edit-patient.html`, `view-patient.html`, `css/`, `js/`, `images/` (repository root); reused in `backend/templates/` and `backend/static/`
-3	Jubair Hossen Raju	Authentication Developer	Wrote the authentication module: registration with strong password suggestion, email confirmation, login with username and password check, logout, forgot password with email. Documented the module and updated the README wording for the roles.	Commit `baf8ebe` and Pull Request #1; `auth/app.py`, `auth/templates/`, `auth/README.md` (`f7d33d2`); README commits `6ec566f`, `d7c4b9c`. Integrated version: `backend/auth.py`
-4	Jesse Ssozi	Database Developer	Created the repository. Designed the SQLite database (10 tables with relationships and rules) and wrote the sample data, the set-up script, the Flask database connection layer, the data dictionary and ERD, and the automatic database tests.	Commits `b9387a4`, `170734f`, `34bc40a`, `b8ea8b6`, `8b0aa3d`; `database/` (`schema.sql`, `sample_data.sql`, `init_db.py`, `data_dictionary.md`, `ERD.md`, `erd.png`), `backend/db.py`, `tests/test_database.py`, `tests/test_flask_db.py`, `tests/test_data_dictionary.py`
-5	Josephine Namazzi	EHR / CRUD Developer	Built the patient create, read, update and delete (archive) functions, the rule that each doctor sees only their own patients, server-side form validation and allergy / history synchronisation. Wrote her own automatic tests (about 580 lines).	Commits `66d5026`, `328c101`, `6e9deef`, `b4fea91`, `90e4d0b` ("Role 5 Stage 2" to "Stage 6"); `backend/patients.py`, `backend/patient_validation.py`, `tests/test_patient_crud.py`
-6	Rubén Peña	Medical Data & Forms Developer	Built patient photo upload and display, the handling of medication and vital-signs records, and fixed the saving of vital signs.	Commits `fa9dff4` (photo upload and display), `0b047eb`, `2bd8c3c`, `9dfe5c8`, `cddb9b7`; Pull Request #2; `backend/photos.py`, `backend/patients.py`
-7	Senam Dayie	Testing, SUS & Documentation	Tested the application and documented it with screenshots, designed and ran the SUS usability survey and calculated the score, wrote the SUS evaluation section (HTML and CSS) for the homepage, prepared the report material and presents the live demo.	Pull Request #3 (commit `d6b7e5e`): `SUS_Evaluation_Homepage/index.html`, `sus_evaluation_home.css`; SUS questionnaire, score calculation and test screenshots in `docs/` (being added)
+# Who did what (evidence from the Git history)
+
+This file is generated from the commit history of the `main` branch (state of 9 December 2026). Every statement can be checked on GitHub: open the commit hash, or run `git log --author=<name> --name-status`.
+
+Commit counts do **not** measure effort. One commit can hold 31 files, and some commits only delete and re-upload files.
+
+## Names: GitHub account = name in the commits = person
+
+| Person | GitHub account | Name shown in commits |
+|---|---|---|
+| Francis | Francis455 | Francis455 |
+| Rita | owusurita529-sys | owusurita529-sys |
+| Jubair | jubair211 | Jubair Hossen Raju, jubair211 |
+| Jesse | jessessozi-stack | SSOZI JESSE |
+| Josephine | NamazziJosephine | Josephine Namazzi |
+| Ruben | Ruben311jpg | Rupepe |
+| Senam | SDayie | SDayie |
+
+## Commits on `main`
+
+| Person | Commits |
+|---|---|
+| Francis | 18 |
+| Ruben | 11 |
+| Senam | 9 |
+| Josephine | 5 |
+| Jubair | 5 (4 + 1) |
+| Jesse | 5 |
+| Rita | 1 |
+| **Total** | **54** |
+
+## Roles and evidence
+
+### 1. Francis Ntim (Francis455): Project Manager, System Architect and Integrator
+- `d9f1d4f`: project structure, architecture diagram and README.
+- `2619a1d`: integration of frontend, authentication, database and patient CRUD into one Flask app (31 files, including `auth.py`, `main.py`, `security.py`, `mailer.py` and 13 templates).
+- Merges: `8c2c8b9` (Jesse's database branch), `b89ff4b` (Ruben's Pull Request #2), `4055ad0` (Pull Request #3), `d7738fd` (Pull Request #5), and the merge of Pull Request #7 (Jesse's commit `8b0aa3d`, now the tip of `main`, `26fd94a`).
+- Extensions: `clinical.py` (medication and vital-signs forms), email update, offline libraries, test files, README and architecture diagram updates.
+- `458177c` (Pull Request #5): integrated the SUS evaluation section into `backend/templates/index.html` and added `backend/static/css/sus_evaluation_home.css`. The external reference link was replaced by plain text so the offline test passes. Senam is listed as co-author.
+
+### 2. Rita Aniwaa Owusu (owusurita529-sys): Frontend / UI Developer
+- `b9994f9`: all frontend pages (index, login, register, dashboard, patients, add/edit/view patient), CSS, JavaScript and images (11 files). These became the templates and static files of the integrated app.
+
+### 3. Jubair Hossen Raju (jubair211): Authentication Developer
+- `baf8ebe` and Pull Request #1: the `auth/` module (registration, email, login).
+- README updates for the authentication module, role and architecture wording.
+
+### 4. Jesse Ssozi (jessessozi-stack): Database Developer
+- `b9387a4` (initial commit of the repository), SQLite schema, sample data, `backend/db.py`, database tests.
+- `8b0aa3d` (merged by Pull Request #7): rewritten data dictionary, ERD (`ERD.md`, `erd.pdf`, `erd.png`, `erd.svg`), `generate_erd.py` and `tests/test_data_dictionary.py`.
+
+### 5. Josephine Namazzi (NamazziJosephine): EHR / CRUD Developer
+- Five commits "Role 5 Stage 2 to Stage 6": patient ownership check, patient list and record page, registration with server-side validation, edit with allergy and history sync, archiving instead of deleting.
+- Files: `backend/patients.py`, `backend/patient_validation.py`, `tests/test_patient_crud.py`.
+- Her branch was added by fast-forward, so no merge commit shows a name. Her five commits are on `main`.
+
+### 6. Rubén Peña (Ruben311jpg): Medical Data & Forms Developer
+- Pull Request #2: "Add patient photo upload and display", "Update branch with latest main", "Fix saving vital signs", "Add medication and vital signs forms".
+- Earlier commits (2 December) with medication and vital-signs code. `backend/clinical.py` contains work of Ruben and Francis, and the file history credits both.
+
+### 7. Senam Dayie (SDayie): Testing, SUS & Documentation
+- `aa20247` (8 December): `Testing_and_SUS_evaluation/` with `SUS_Evaluation_Responses.xlsx`, 38 figure images, `index.html`, `sus-evaluation.html` and `styles.css`. The folder was re-uploaded in `9009f44` (9 December).
+- `d6b7e5e` (merged as Pull Request #3): HTML and CSS of the SUS evaluation section for the home page. It is integrated in the Flask app by Pull Request #5.
+- `7e65cc9` (merged as Pull Request #6): updated the role description in the README.
+- Her 9 commits include 3 deletions (`7f6d943`, `79a2fc4`, `90253a6`) of her own folders before re-uploads.
+- Not visible on GitHub: test cases and results, report text, presentation material.
+
+## Integration summary
+Frontend (Rita), authentication (Jubair), database (Jesse) and patient CRUD (Josephine) were developed separately and integrated into one Flask application by Francis (`2619a1d`). Ruben's clinical forms came in through Pull Request #2, and Senam's SUS section through Pull Requests #3 and #5.
+
 
 ## Folder structure
 ```
