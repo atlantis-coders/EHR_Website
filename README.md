@@ -40,7 +40,7 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 | 4 | Database Developer | Database design, tables, relationships, queries, connection to the app | Jesse |
 | 5 | EHR / CRUD Developer | Create, read, update, delete patient records; doctor sees only own patients | Josephine |
 | 6 | Medical Data & Forms Developer | Clinical sections, form inputs, datepicker, image upload/display, validation | Ruben |
-| 7 | Testing, SUS & Documentation | Testing, SUS survey and score, screenshots, report and presentation support | Senam |
+| 7 | Testing, SUS & Documentation | EHR testing, SUS survey and score evaluation, screenshot documentation, report preparation, and HTML/CSS development for the documentation website and EHR homepage and presentation support | Senam |
 
 ## Folder structure
 ```
