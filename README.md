@@ -31,7 +31,7 @@ Doctors can register, log in, and **create, read, update and delete (CRUD)** the
 ## System architecture
 ![Architecture](docs/architecture-diagram.png)
 
-## Team and roles
+
 ## Team and roles
 
 Every contribution below can be checked on GitHub through the cited commits or in [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md).
