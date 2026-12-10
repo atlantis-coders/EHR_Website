@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1790" viewBox="0 0 2000 1790" font-family="Liberation Sans, Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<rect width="2000" height="1790" fill="#ffffff"/>
+<text x="1000" y="68" font-size="46" fill="#1a237e" font-weight="bold" text-anchor="middle" font-style="normal">EHR Application – System Architecture</text>
+<rect x="80" y="110" width="1840" height="330" rx="24" fill="#e3f2fd" stroke="#1976d2" stroke-width="4"/>
+<text x="110" y="160" font-size="30" fill="#0d47a1" font-weight="bold" text-anchor="start" font-style="normal">1. Frontend – Browser</text>
+<text x="1890" y="160" font-size="24" fill="#0d47a1" font-weight="normal" text-anchor="end" font-style="normal">HTML5 · CSS3 · Bootstrap 5 · JavaScript · Flatpickr datepicker</text>
+<rect x="680.0" y="122" width="420" height="76" rx="14" fill="#bbdefb" stroke="none" stroke-width="0"/>
+<text x="890" y="155" font-size="26" fill="#0d47a1" font-weight="bold" text-anchor="middle" font-style="normal">Rita</text>
+<text x="890" y="182" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Frontend / UI Developer</text>
+<rect x="120" y="210" width="280" height="190" rx="20" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="260" y="298" font-size="28" fill="#0d47a1" font-weight="bold" text-anchor="middle" font-style="normal">Doctor</text>
+<text x="260" y="332" font-size="22" fill="#455a64" font-weight="normal" text-anchor="middle" font-style="normal">(user)</text>
+<line x1="402" y1="304" x2="430" y2="304" stroke="#37474f" stroke-width="5"/>
+<polygon points="456,304 424,288 424,320" fill="#37474f"/>
+<rect x="460" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="552" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">Home / Info</text>
+<rect x="660" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="752" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">About us</text>
+<rect x="860" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="952" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">Login</text>
+<rect x="1060" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="1152" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">Register</text>
+<rect x="1260" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="1352" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">Dashboard</text>
+<rect x="1460" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="1552" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">Patient list</text>
+<rect x="1660" y="250" width="185" height="110" rx="16" fill="#ffffff" stroke="#1976d2" stroke-width="3"/>
+<text x="1752" y="312" font-size="23" fill="#0d47a1" font-weight="normal" text-anchor="middle" font-style="normal">EHR form</text>
+<line x1="1000" y1="462" x2="1000" y2="518" stroke="#37474f" stroke-width="5"/>
+<polygon points="1000,442 980,480 1020,480" fill="#37474f"/>
+<polygon points="1000,538 980,500 1020,500" fill="#37474f"/>
+<text x="1030" y="500" font-size="24" fill="#37474f" font-weight="normal" text-anchor="start" font-style="normal">HTTP request ↓ / HTML page ↑</text>
+<rect x="80" y="540" width="1840" height="500" rx="24" fill="#e8f5e9" stroke="#388e3c" stroke-width="4"/>
+<text x="110" y="592" font-size="30" fill="#1b5e20" font-weight="bold" text-anchor="start" font-style="normal">2. Backend – Python + Flask (app.py + Jinja2 templates)</text>
+<rect x="1330.0" y="552" width="560" height="76" rx="14" fill="#c8e6c9" stroke="none" stroke-width="0"/>
+<text x="1610" y="585" font-size="26" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Francis</text>
+<text x="1610" y="612" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Project Manager, System Architect &amp; Integrator</text>
+<rect x="130" y="650" width="540" height="350" rx="20" fill="#ffffff" stroke="#388e3c" stroke-width="3"/>
+<text x="400.0" y="690" font-size="27" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Authentication</text>
+<rect x="150.0" y="712" width="500" height="76" rx="14" fill="#c8e6c9" stroke="none" stroke-width="0"/>
+<text x="400.0" y="745" font-size="26" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Jubair</text>
+<text x="400.0" y="772" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Authentication Developer</text>
+<text x="156" y="838" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Registration + strong password suggestion</text>
+<text x="156" y="872" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Email confirmation</text>
+<text x="156" y="906" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Login with username &amp; pass check</text>
+<text x="156" y="940" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Logout</text>
+<text x="156" y="974" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Forget password with email</text>
+<rect x="700" y="650" width="380" height="350" rx="20" fill="#ffffff" stroke="#388e3c" stroke-width="3"/>
+<text x="890.0" y="690" font-size="27" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Patient CRUD</text>
+<rect x="720.0" y="712" width="340" height="76" rx="14" fill="#c8e6c9" stroke="none" stroke-width="0"/>
+<text x="890.0" y="745" font-size="26" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Josephine</text>
+<text x="890.0" y="772" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">EHR / CRUD Developer</text>
+<text x="726" y="838" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Create patient record</text>
+<text x="726" y="872" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Read: list + details</text>
+<text x="726" y="906" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Update / edit record</text>
+<text x="726" y="940" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Delete record</text>
+<text x="726" y="974" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Doctor sees own patients only</text>
+<rect x="1110" y="650" width="380" height="350" rx="20" fill="#ffffff" stroke="#388e3c" stroke-width="3"/>
+<text x="1300.0" y="690" font-size="27" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Forms &amp; Images</text>
+<rect x="1130.0" y="712" width="340" height="76" rx="14" fill="#c8e6c9" stroke="none" stroke-width="0"/>
+<text x="1300.0" y="745" font-size="26" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Ruben</text>
+<text x="1300.0" y="772" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Medical Data &amp; Forms Developer</text>
+<text x="1136" y="838" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Text, checkbox, radio inputs</text>
+<text x="1136" y="872" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Date field + datepicker</text>
+<text x="1136" y="906" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Textarea notes</text>
+<text x="1136" y="940" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Image upload + display</text>
+<text x="1136" y="974" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Form validation</text>
+<rect x="1520" y="650" width="340" height="350" rx="20" fill="#ffffff" stroke="#388e3c" stroke-width="3"/>
+<text x="1690.0" y="690" font-size="27" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Access control</text>
+<rect x="1540.0" y="712" width="300" height="76" rx="14" fill="#c8e6c9" stroke="none" stroke-width="0"/>
+<text x="1690.0" y="745" font-size="26" fill="#1b5e20" font-weight="bold" text-anchor="middle" font-style="normal">Francis &amp; Josephine</text>
+<text x="1690.0" y="772" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Login guard · ownership check</text>
+<text x="1546" y="838" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Login required for pages</text>
+<text x="1546" y="872" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Sessions (logged-in user)</text>
+<text x="1546" y="906" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">• Doctor ID check on every</text>
+<text x="1546" y="940" font-size="23" fill="#33691e" font-weight="normal" text-anchor="start" font-style="normal">   patient request</text>
+<line x1="535" y1="1062" x2="535" y2="1118" stroke="#37474f" stroke-width="5"/>
+<polygon points="535,1042 515,1080 555,1080" fill="#37474f"/>
+<polygon points="535,1138 515,1100 555,1100" fill="#37474f"/>
+<text x="555" y="1096" font-size="24" fill="#37474f" font-weight="normal" text-anchor="start" font-style="normal">SQL queries</text>
+<line x1="1190" y1="1062" x2="1190" y2="1118" stroke="#37474f" stroke-width="5"/>
+<polygon points="1190,1042 1170,1080 1210,1080" fill="#37474f"/>
+<polygon points="1190,1138 1170,1100 1210,1100" fill="#37474f"/>
+<text x="1210" y="1096" font-size="24" fill="#37474f" font-weight="normal" text-anchor="start" font-style="normal">save / load files</text>
+<line x1="1655" y1="1062" x2="1655" y2="1118" stroke="#37474f" stroke-width="5"/>
+<polygon points="1655,1138 1635,1100 1675,1100" fill="#37474f"/>
+<text x="1675" y="1096" font-size="24" fill="#37474f" font-weight="normal" text-anchor="start" font-style="normal">send email</text>
+<rect x="80" y="1140" width="1840" height="390" rx="24" fill="#fff3e0" stroke="#f57c00" stroke-width="4"/>
+<text x="110" y="1190" font-size="30" fill="#e65100" font-weight="bold" text-anchor="start" font-style="normal">3. Data and services</text>
+<rect x="130" y="1210" width="800" height="290" rx="20" fill="#ffffff" stroke="#f57c00" stroke-width="3"/>
+<text x="530.0" y="1250" font-size="27" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">SQLite database</text>
+<rect x="150.0" y="1272" width="760" height="76" rx="14" fill="#ffe0b2" stroke="none" stroke-width="0"/>
+<text x="530.0" y="1305" font-size="26" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">Jesse</text>
+<text x="530.0" y="1332" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Database Developer</text>
+<text x="156" y="1388" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">10 tables: doctors, patients, encounters,</text>
+<text x="156" y="1418" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">medical_history, medications, allergies,</text>
+<text x="156" y="1448" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">vital_signs, immunizations, lab_results,</text>
+<text x="156" y="1478" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">auth_tokens (login and reset links)</text>
+<rect x="970" y="1210" width="440" height="290" rx="20" fill="#ffffff" stroke="#f57c00" stroke-width="3"/>
+<text x="1190.0" y="1250" font-size="27" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">Uploads folder</text>
+<rect x="990.0" y="1272" width="400" height="76" rx="14" fill="#ffe0b2" stroke="none" stroke-width="0"/>
+<text x="1190.0" y="1305" font-size="26" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">Ruben</text>
+<text x="1190.0" y="1332" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Medical Data &amp; Forms Developer</text>
+<text x="996" y="1388" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">Medical images are stored</text>
+<text x="996" y="1418" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">here; the file name is saved</text>
+<text x="996" y="1448" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">in the database</text>
+<rect x="1450" y="1210" width="410" height="290" rx="20" fill="#ffffff" stroke="#f57c00" stroke-width="3"/>
+<text x="1655.0" y="1250" font-size="27" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">Email server (SMTP)</text>
+<rect x="1470.0" y="1272" width="370" height="76" rx="14" fill="#ffe0b2" stroke="none" stroke-width="0"/>
+<text x="1655.0" y="1305" font-size="26" fill="#e65100" font-weight="bold" text-anchor="middle" font-style="normal">Francis</text>
+<text x="1655.0" y="1332" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Mail module (mailer.py)</text>
+<text x="1476" y="1388" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">via Python smtplib:</text>
+<text x="1476" y="1418" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">• confirmation email</text>
+<text x="1476" y="1448" font-size="22" fill="#5d4037" font-weight="normal" text-anchor="start" font-style="normal">• password reset email</text>
+<rect x="80" y="1560" width="1840" height="205" rx="20" fill="#ede7f6" stroke="#5e35b1" stroke-width="3"/>
+<text x="110" y="1608" font-size="28" fill="#4527a0" font-weight="bold" text-anchor="start" font-style="normal">Teamwork</text>
+<rect x="110" y="1625" width="880" height="110" rx="16" fill="#ffffff" stroke="#5e35b1" stroke-width="2"/>
+<text x="550" y="1658" font-size="26" fill="#4527a0" font-weight="bold" text-anchor="middle" font-style="normal">Francis</text>
+<text x="550" y="1686" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Project Manager, System Architect &amp; Integrator</text>
+<text x="550" y="1712" font-size="20" fill="#4527a0" font-weight="normal" text-anchor="middle" font-style="normal">GitHub: branches + Pull Requests</text>
+<rect x="1010" y="1625" width="880" height="110" rx="16" fill="#ffffff" stroke="#5e35b1" stroke-width="2"/>
+<text x="1450" y="1658" font-size="26" fill="#4527a0" font-weight="bold" text-anchor="middle" font-style="normal">Senam</text>
+<text x="1450" y="1686" font-size="20" fill="#37474f" font-weight="normal" text-anchor="middle" font-style="italic">Testing, SUS &amp; Documentation</text>
+<text x="1450" y="1712" font-size="20" fill="#4527a0" font-weight="normal" text-anchor="middle" font-style="normal">Testing + SUS survey + report</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkMzY3YjQxNy1mYzYyLTQ5MzItODc0OC01ODY1ZWVmYzIyYTQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaOTVMl/hyf/l1kSH8c7kw8oAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNGY5YTcxZC04OGIzLTQzNmYtODk3NC1lNWQyYmZiNmJhNGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo2YdHRC7mZFwf8n+4FKL4CgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggIBTLCd6gUbeGBoB2ur/x9i8JHW5uwbZSVcP2Y0EzMcikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJCs7/1ysd2/7G70CJ2YcZYAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBtfFaR3achD3ATX4SSPYzwfbEuZP7Td+mqPDfcThU3rZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GT16Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQzNjdiNDE3LWZjNjItNDkzMi04NzQ4LTU4NjVlZWZjMjJhNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmQ0OGVhMGQ1LWE1YzUtNDk2My1hMDIwLWEzZTI1MGQ4ZTZkZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAgFMsJ3qBRt4YGgHa6v/H2Lwkdbm7BtlJVw/ZjQTMxyKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggtIbWbVpRlUHZeBi6+sx3vhPDeS82ry32/BL5t/g0pkKiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggVeiTrHmyYxRIBXem9TK9PzRTHfRGrbxs3z+1iUjNAwp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQFwxHzDFp1HwRNz8cTcdBQCk491W8agbD3nE5OSHlFcrNkQQ0phKC2T+YCgyZ6tmyyGyPaCarSVHjb4HI+k3zkg=</c2pa:manifest></metadata></svg>
