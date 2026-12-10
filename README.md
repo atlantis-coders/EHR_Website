@@ -40,7 +40,7 @@ Every contribution below can be checked on GitHub through the cited commits or i
 
 2. **Rita Aniwaa Owusu — Frontend / UI Developer.** Designed and built the home, login, registration, dashboard and patient pages in HTML, CSS and Bootstrap, with JavaScript and images. Her work became the basis of the integrated application's templates and static files. Commit `b9994f9`.
 
-3. **Jubair Hossen Raju — Authentication Developer.** Wrote the authentication module, including registration, email confirmation, login, logout and password recovery, and documented the module and role. Commit `baf8ebe` and Pull Request #1; integrated version: `backend/auth.py`.
+3. **Jubair Hossen Raju — Authentication Developer.** Wrote the authentication module, including registration, strong password suggestion, email confirmation, login with username and password check, logout and password recovery with gmail, and documented the module and role. Commit `baf8ebe` and Pull Request #1; integrated version: `backend/auth.py`.
 
 4. **Jesse Ssozi — Database Developer.** Created the repository and designed the SQLite database, sample data, Flask database connection layer, data dictionary, ERD and database tests. Commits `b9387a4`, `170734f`, `34bc40a`, `b8ea8b6` and `8b0aa3d`.
 
