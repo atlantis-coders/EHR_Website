@@ -61,7 +61,7 @@ EHR_Website/
 │   ├── config.py             # settings (database path, email, uploads)
 │   ├── db.py                 # database connection and transactions (Database developer)
 │   ├── auth.py               # registration, strong password suggestion, registration with email confirmation,
-│   │                         #   login with username & password check, logout, forgot password with email
+│   │                           login with username & password check, logout, forgot password with email
 │   ├── patients.py           # patient EHR create / read / update / delete (archive) + photo upload and display
 │   ├── patient_validation.py # server-side checking of the patient form (EHR/CRUD developer)
 │   ├── clinical.py           # add medications and vital signs to a patient
