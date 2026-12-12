@@ -48,7 +48,7 @@ Every contribution below can be checked on GitHub through the cited commits or i
 
 6. **Rubén Peña — Medical Data & Forms Developer.** Built patient photo upload and display, medication and vital-signs record handling, and fixes for vital-signs saving. Pull Request #2; commits include `fa9dff4`, `0b047eb`, `2bd8c3c`, `9dfe5c8` and `cddb9b7`.
 
-7. **Senam Dayie — Testing, SUS & Documentation.** Contributed application testing and documentation, designed and ran the SUS usability survey, and wrote the SUS evaluation section for the homepage. Pull Request #3 (commit `d6b7e5e`) and Pull Request #5 (commit `458177c`), which integrated the section into the Flask app.
+7. **Senam Dayie — Testing, SUS & Documentation.** Contributed application testing and documentation, designed and ran the SUS usability survey, and wrote the SUS evaluation section for the homepage(HTML, CSS). Pull Request #3 (commit `d6b7e5e`) and Pull Request #5 (commit `458177c`), which integrated the section into the Flask app.
 
 
 ## Folder structure
